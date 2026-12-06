@@ -1,3 +1,5 @@
+# ruff: noqa: I001
+
 from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import FastAPI
