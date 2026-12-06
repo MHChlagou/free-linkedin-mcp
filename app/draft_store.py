@@ -1,31 +1,41 @@
 import sqlite3
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 from uuid import uuid4
 
 from app.config import get_settings
 
 
-def _connect() -> sqlite3.Connection:
+@contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
     path = Path(get_settings().database_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, timeout=10)
     connection.row_factory = sqlite3.Row
-    connection.execute(
-        """
-        CREATE TABLE IF NOT EXISTS post_drafts (
-            id TEXT PRIMARY KEY,
-            text TEXT NOT NULL,
-            status TEXT NOT NULL,
-            approved_text TEXT,
-            linkedin_post_id TEXT,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
+    try:
+        connection.execute("PRAGMA busy_timeout = 10000")
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS post_drafts (
+                id TEXT PRIMARY KEY,
+                text TEXT NOT NULL,
+                status TEXT NOT NULL,
+                approved_text TEXT,
+                linkedin_post_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
         )
-        """
-    )
-    return connection
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def create_draft(text: str) -> dict[str, Any]:
