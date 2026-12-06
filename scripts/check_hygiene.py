@@ -3,7 +3,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 EM_DASH = "\u2014"
 COAUTHOR_MARKER = "co-authored-by:"
 
