@@ -26,9 +26,18 @@ async def start_linkedin_authorization() -> RedirectResponse:
             status_code=503,
             detail="Configure LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET first.",
         )
-    state = secrets.token_urlsafe(32)
+    if len(settings.app_secret_key) < 32:
+        raise HTTPException(
+            status_code=503,
+            detail="Set APP_SECRET_KEY to a random value of at least 32 characters.",
+        )
+
     now = time.time()
-    _pending_states.clear()
+    for pending_state, expiry in list(_pending_states.items()):
+        if expiry < now:
+            del _pending_states[pending_state]
+
+    state = secrets.token_urlsafe(32)
     _pending_states[state] = now + 600
     parameters = {
         "response_type": "code",
