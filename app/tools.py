@@ -1,42 +1,74 @@
-from app.approval import PostDraft
+from typing import Any
+
+from app.draft_store import (
+    create_draft,
+    get_draft,
+    list_pending_drafts,
+    transition,
+)
+from app.linkedin_client import get_profile, publish_text_post
 from app.mcp import mcp
 
-_drafts: dict[str, PostDraft] = {}
+
+@mcp.tool
+async def get_my_profile() -> dict[str, Any]:
+    """Read the LinkedIn profile fields exposed by the granted OpenID Connect permissions."""
+    return await get_profile()
 
 
 @mcp.tool
-def create_post_draft(text: str) -> dict[str, str]:
-    """Create a local LinkedIn post draft. This does not publish anything."""
-    draft = PostDraft(text=text)
-    _drafts[str(draft.id)] = draft
-    return {"draft_id": str(draft.id), "status": draft.status.value, "text": draft.text}
+def create_post_draft(text: str) -> dict[str, Any]:
+    """Create and persist a LinkedIn post draft. This never publishes the post."""
+    return create_draft(text)
 
 
 @mcp.tool
-def submit_post_for_approval(draft_id: str) -> dict[str, str]:
-    """Move a draft to pending approval. This does not publish anything."""
-    draft = _get_draft(draft_id)
-    draft.submit_for_approval()
-    return {"draft_id": draft_id, "status": draft.status.value, "text": draft.text}
+def get_post_draft(draft_id: str) -> dict[str, Any]:
+    """Retrieve a saved draft and its current approval status."""
+    return get_draft(draft_id)
 
 
 @mcp.tool
-def approve_post(draft_id: str, exact_text_reviewed: str) -> dict[str, str]:
-    """Approve the exact reviewed text. A separate publish action will be required."""
-    draft = _get_draft(draft_id)
-    draft.approve(exact_text_reviewed)
-    return {"draft_id": draft_id, "status": draft.status.value}
+def get_pending_posts() -> list[dict[str, Any]]:
+    """List drafts waiting for the user's review."""
+    return list_pending_drafts()
 
 
 @mcp.tool
-def get_post_draft(draft_id: str) -> dict[str, str]:
-    """Retrieve a local draft and its current approval status."""
-    draft = _get_draft(draft_id)
-    return {"draft_id": draft_id, "status": draft.status.value, "text": draft.text}
+def submit_post_for_approval(draft_id: str) -> dict[str, Any]:
+    """Submit a draft for human review. This does not approve or publish it."""
+    return transition(draft_id, "draft", "pending_approval")
 
 
-def _get_draft(draft_id: str) -> PostDraft:
+@mcp.tool
+def approve_post(draft_id: str, exact_text_reviewed: str) -> dict[str, Any]:
+    """Approve only after the user explicitly confirms this exact post text in the conversation."""
+    draft = get_draft(draft_id)
+    if draft["text"] != exact_text_reviewed:
+        raise ValueError("The approved text must exactly match the reviewed draft.")
+    return transition(
+        draft_id,
+        "pending_approval",
+        "approved",
+        approved_text=exact_text_reviewed,
+    )
+
+
+@mcp.tool
+async def publish_approved_post(draft_id: str) -> dict[str, Any]:
+    """Publish a previously approved exact draft. Never call without explicit user confirmation."""
+    draft = get_draft(draft_id)
+    if draft["approved_text"] != draft["text"]:
+        raise ValueError("The exact draft text has not been approved.")
+    transition(draft_id, "approved", "publishing")
     try:
-        return _drafts[draft_id]
-    except KeyError as exc:
-        raise ValueError("Unknown draft ID.") from exc
+        result = await publish_text_post(draft["approved_text"])
+    except Exception:
+        transition(draft_id, "publishing", "failed")
+        raise
+    return transition(
+        draft_id,
+        "publishing",
+        "published",
+        linkedin_post_id=result.get("linkedin_post_id"),
+    )
