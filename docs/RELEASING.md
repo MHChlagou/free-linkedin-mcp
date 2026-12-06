@@ -9,7 +9,25 @@ The release workflow creates GitHub Releases containing the installable Python d
 - CI is green on the commit to be tagged.
 - The GitHub Actions workflow has permission to create repository releases.
 
-The workflow does not publish to PyPI. PyPI publishing will be configured separately after the GitHub Release process has been validated.
+The GitHub Release workflow is separate from PyPI publishing. Once the PyPI Trusted Publisher is configured, publishing is triggered automatically when a GitHub Release is published.
+
+## Configure PyPI Trusted Publishing (one time)
+
+Before the first tagged release, configure PyPI to trust the dedicated publishing workflow. No PyPI API token or GitHub secret is required.
+
+1. Sign in to [PyPI](https://pypi.org/).
+2. If the project does not exist yet, open [PyPI's publishing settings](https://pypi.org/manage/account/publishing/) and add a pending publisher with:
+   - **PyPI project name:** `free-linkedin-mcp` (confirm that this normalized name is available first)
+   - **Owner:** `MHChlagou`
+   - **Repository:** `free-linkedin-mcp`
+   - **Workflow name:** `publish.yml`
+   - **Environment:** `pypi`
+3. If the project already exists and you own it, add the same trusted publisher from that project's **Publishing** settings instead.
+4. In GitHub, open **Settings → Environments → New environment**, create `pypi`, and require reviewers / prevent self-review where your repository settings support it. This adds a manual approval gate before publishing.
+
+The pending publisher is activated by its first successful publication. The workflow uses PyPI's OIDC Trusted Publishing; do not create or store a long-lived PyPI API token.
+
+Official setup references: [PyPI Trusted Publishers](https://docs.pypi.org/trusted-publishers/using-a-publisher/) and [PyPA GitHub Actions publishing guide](https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/).
 
 ## Cut a release
 
@@ -67,3 +85,17 @@ sha256sum --check SHA256SUMS
 ```
 
 The checksum file covers the wheel and source distribution. It does not provide a cryptographic signature; artifact signing and PyPI Trusted Publishing are future enhancements.
+
+
+## Automatic PyPI publication
+
+After a GitHub Release is published, `.github/workflows/publish.yml` checks out the exact release tag, verifies that its tag matches the package version, rebuilds and validates the wheel and source distribution, and publishes them using `pypa/gh-action-pypi-publish`.
+
+The publishing job:
+- Runs only for a published GitHub Release.
+- Uses the dedicated GitHub `pypi` environment.
+- Has only the `id-token: write` permission needed for OIDC Trusted Publishing.
+- Does not use a stored PyPI API token.
+- Stops if the tag/version check or distribution validation fails.
+
+If the Trusted Publisher has not been configured, PyPI publication will fail while the already-created GitHub Release remains available. Configure the publisher and re-run the failed **Publish to PyPI** workflow for that release.
