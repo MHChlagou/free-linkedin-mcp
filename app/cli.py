@@ -2,9 +2,9 @@
 
 import argparse
 import os
+from collections.abc import Sequence
 from importlib.metadata import PackageNotFoundError, version
 from importlib.resources import files
-from collections.abc import Sequence
 from pathlib import Path
 
 
