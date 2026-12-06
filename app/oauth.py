@@ -1,6 +1,5 @@
 import secrets
 import time
-from typing import Any
 from urllib.parse import urlencode
 
 import httpx
@@ -132,7 +131,9 @@ async def linkedin_callback(
             "email": userinfo.get("email"),
             "member_id": userinfo.get("sub"),
             "granted_scopes": settings.scopes,
-            "message": "LinkedIn OAuth completed. Credentials were stored encrypted on this machine.",
+            "message": (
+                "LinkedIn OAuth completed. Credentials were stored encrypted on this machine."
+            ),
         }
     )
     response.delete_cookie("linkedin_oauth_state", path="/oauth/linkedin")
