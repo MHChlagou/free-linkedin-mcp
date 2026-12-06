@@ -4,6 +4,8 @@ A personal LinkedIn MCP server built with Python and FastMCP.
 
 The first development target is local execution on WSL. Deployment to a VPS will be considered after local validation.
 
+See [ROADMAP.md](ROADMAP.md) for the next integration, validation, resilience, and deployment steps.
+
 ## Features
 
 - LinkedIn OAuth 2.0 authorization code flow.
