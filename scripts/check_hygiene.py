@@ -1,7 +1,7 @@
 import argparse
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 
 EM_DASH = "\u2014"
