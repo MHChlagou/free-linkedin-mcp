@@ -82,3 +82,16 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not
 ## Review and merge
 
 Maintainers review scope, correctness, tests, documentation, API compliance, and security impact. A pull request should be merged only after required checks pass and requested changes are addressed. Squash merges are preferred to keep the history focused.
+
+## Recommended GitHub repository settings
+
+For a public project, maintainers should configure a ruleset for `main` in GitHub repository Settings:
+
+- Require pull requests before merging; do not allow direct pushes to `main`.
+- Require at least one approving review when another maintainer is available.
+- Require the `quality` status check from the CI workflow before merging.
+- Require conversation resolution and dismiss stale approvals when new commits are pushed.
+- Block force pushes and branch deletion.
+- Restrict bypass permissions to a small, explicitly trusted maintainer group.
+
+These are recommended repository settings. The documentation and pull request template do not activate GitHub branch protection by themselves.
