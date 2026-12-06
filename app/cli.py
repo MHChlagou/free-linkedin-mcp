@@ -4,8 +4,8 @@ import argparse
 import os
 from importlib.metadata import PackageNotFoundError, version
 from importlib.resources import files
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 
 def _installed_version() -> str:
