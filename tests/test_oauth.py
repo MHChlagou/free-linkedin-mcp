@@ -1,7 +1,11 @@
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import oauth
-from app.main import app
+
+# OAuth route tests do not need to start the FastMCP session manager.
+oauth_app = FastAPI()
+oauth_app.include_router(oauth.router)
 
 
 def test_oauth_start_requires_linkedin_credentials(monkeypatch) -> None:
@@ -18,14 +22,14 @@ def test_oauth_start_requires_linkedin_credentials(monkeypatch) -> None:
         )(),
     )
 
-    with TestClient(app) as client:
+    with TestClient(oauth_app) as client:
         response = client.get("/oauth/linkedin/start")
 
     assert response.status_code == 503
 
 
 def test_oauth_callback_rejects_unknown_state() -> None:
-    with TestClient(app) as client:
+    with TestClient(oauth_app) as client:
         response = client.get(
             "/oauth/linkedin/callback",
             params={"code": "fake-code", "state": "unknown-state"},
