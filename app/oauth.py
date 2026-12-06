@@ -4,8 +4,8 @@ from typing import Any
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.config import get_settings
 from app.token_store import save_tokens
@@ -46,16 +46,30 @@ async def start_linkedin_authorization() -> RedirectResponse:
         "state": state,
         "scope": " ".join(settings.scopes),
     }
-    return RedirectResponse(f"{AUTHORIZATION_URL}?{urlencode(parameters)}", status_code=302)
+    response = RedirectResponse(
+        f"{AUTHORIZATION_URL}?{urlencode(parameters)}",
+        status_code=302,
+    )
+    response.set_cookie(
+        "linkedin_oauth_state",
+        state,
+        max_age=600,
+        path="/oauth/linkedin",
+        secure=settings.linkedin_redirect_uri.startswith("https://"),
+        httponly=True,
+        samesite="lax",
+    )
+    return response
 
 
 @router.get("/callback")
 async def linkedin_callback(
+    request: Request,
     code: str | None = Query(default=None),
     state: str | None = Query(default=None),
     error: str | None = Query(default=None),
     error_description: str | None = Query(default=None),
-) -> dict[str, Any]:
+) -> JSONResponse:
     if error:
         raise HTTPException(
             status_code=400,
@@ -63,6 +77,10 @@ async def linkedin_callback(
         )
     if not code or not state:
         raise HTTPException(status_code=400, detail="Missing OAuth code or state.")
+
+    cookie_state = request.cookies.get("linkedin_oauth_state")
+    if not cookie_state or not secrets.compare_digest(cookie_state, state):
+        raise HTTPException(status_code=400, detail="OAuth state cookie validation failed.")
 
     expires_at = _pending_states.pop(state, None)
     if expires_at is None or expires_at < time.time():
@@ -104,11 +122,15 @@ async def linkedin_callback(
     token_data["userinfo"] = userinfo
     save_tokens(token_data)
 
-    return {
-        "status": "connected",
-        "name": userinfo.get("name"),
-        "email": userinfo.get("email"),
-        "member_id": userinfo.get("sub"),
-        "granted_scopes": settings.scopes,
-        "message": "LinkedIn OAuth completed. Credentials were stored encrypted on this machine.",
-    }
+    response = JSONResponse(
+        {
+            "status": "connected",
+            "name": userinfo.get("name"),
+            "email": userinfo.get("email"),
+            "member_id": userinfo.get("sub"),
+            "granted_scopes": settings.scopes,
+            "message": "LinkedIn OAuth completed. Credentials were stored encrypted on this machine.",
+        }
+    )
+    response.delete_cookie("linkedin_oauth_state", path="/oauth/linkedin")
+    return response
