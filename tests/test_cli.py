@@ -1,6 +1,7 @@
+import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
-import sys
 
 import pytest
 
@@ -15,7 +16,7 @@ def test_init_creates_private_config_file(tmp_path: Path, monkeypatch: pytest.Mo
     config = tmp_path / ".env"
     assert config.is_file()
     assert "APP_SECRET_KEY=" in config.read_text(encoding="utf-8")
-    if __import__("os").name == "posix":
+    if os.name == "posix":
         assert config.stat().st_mode & 0o777 == 0o600
 
 
