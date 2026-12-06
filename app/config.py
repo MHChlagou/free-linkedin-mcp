@@ -19,9 +19,11 @@ class Settings(BaseSettings):
     linkedin_client_secret: str = ""
     linkedin_redirect_uri: str = "http://localhost:8000/oauth/linkedin/callback"
     linkedin_scopes: str = "openid profile email w_member_social"
+    linkedin_api_version: str = ""
 
     app_secret_key: str = ""
-    database_url: str = "sqlite+aiosqlite:///./data/linkedin_mcp.db"
+    token_store_path: str = "data/linkedin_tokens.enc"
+    database_path: str = "data/linkedin_mcp.db"
 
     @property
     def scopes(self) -> list[str]:

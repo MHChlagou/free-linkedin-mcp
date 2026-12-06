@@ -2,9 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app import tools as _tools  # noqa: F401
 from app.config import get_settings
 from app.mcp import mcp
-from app import tools as _tools  # noqa: F401
+from app.oauth import router as oauth_router
 
 
 @asynccontextmanager
@@ -13,7 +14,8 @@ async def lifespan(_: FastAPI):
 
 
 settings = get_settings()
-app = FastAPI(title="LinkedIn MCP", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="LinkedIn MCP", version="0.2.0", lifespan=lifespan)
+app.include_router(oauth_router)
 
 
 @app.get("/health", tags=["health"])
