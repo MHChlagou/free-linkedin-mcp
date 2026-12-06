@@ -8,7 +8,7 @@ The project is built with Python, FastMCP, FastAPI and SQLite. Its initial devel
 
 ## Project status
 
-The core implementation, installable Python package, and automated GitHub Release workflow are in place. The remaining work is live validation with a LinkedIn Developer application, first tagged release, PyPI publishing, and production hardening. See the [roadmap](ROADMAP.md).
+The core implementation, installable Python package, automated GitHub Release workflow, and PyPI Trusted Publishing workflow are in place. The remaining work is configuring the PyPI trusted publisher, creating the first tagged release, live validation with a LinkedIn Developer application, and production hardening. See the [roadmap](ROADMAP.md).
 
 | Area | Status |
 | --- | --- |
@@ -16,7 +16,7 @@ The core implementation, installable Python package, and automated GitHub Releas
 | Python wheel and source distribution packaging | Implemented |
 | CLI installation and local configuration initialization | Implemented |
 | Automated tagged GitHub Releases with checksums | Implemented; first release pending |
-| PyPI publication | Planned |
+| PyPI publication through Trusted Publishing | Implemented; PyPI publisher setup and first release pending |
 | LinkedIn OAuth 2.0 flow | Implemented; live credentials required |
 | Encrypted local token storage | Implemented |
 | OIDC profile lookup | Implemented |
@@ -163,7 +163,7 @@ Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 - Post publishing requires LinkedIn approval for `w_member_social` and a valid `LINKEDIN_API_VERSION`.
 - Draft storage uses local SQLite and is intended for one local development instance.
 - Live OAuth and real publication have not been validated without the user's LinkedIn application credentials.
-- PyPI publication is not enabled yet. Until then, install from source or download and install a wheel from a GitHub Release.
+- PyPI publication requires the one-time Trusted Publisher configuration described in [RELEASING.md](docs/RELEASING.md). Until the first successful PyPI release, install from source or download and install a wheel from a GitHub Release.
 
 ## Documentation
 
