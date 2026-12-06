@@ -23,9 +23,14 @@ pip install -e ".[dev]"
 ```bash
 cp .env.example .env
 mkdir -p data
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Do not put real credentials in source files or commit the .env file.
+Set the generated value as `APP_SECRET_KEY` in `.env`. Add the LinkedIn app credentials and a currently supported API version. Do not commit the `.env` file.
+
+Register this exact redirect URI in the LinkedIn Developer Portal:
+
+`http://localhost:8000/oauth/linkedin/callback`
 
 ## 4. Run checks
 
@@ -46,8 +51,16 @@ Health check:
 curl http://127.0.0.1:8000/health
 ```
 
-The MCP endpoint is mounted at `/mcp`.
+Start OAuth by opening:
 
-## Current implementation boundary
+`http://127.0.0.1:8000/oauth/linkedin/start`
 
-The initial scaffold includes a local draft approval workflow. It does not yet connect to LinkedIn and does not publish posts. LinkedIn OAuth and API features will be added only after the required LinkedIn application products and permissions are confirmed.
+The MCP endpoint is:
+
+`http://127.0.0.1:8000/mcp`
+
+## Implementation boundary
+
+Profile lookup uses the official LinkedIn OpenID Connect userinfo endpoint. Post publishing uses the official Posts API and requires the approved `w_member_social` permission plus a supported `LINKEDIN_API_VERSION`.
+
+Profile editing is not included because the basic OpenID Connect scopes do not grant permission to edit headline, About, experience, or skills. OAuth token refresh is not implemented yet. Reauthorize when the access token expires.
