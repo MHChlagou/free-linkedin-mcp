@@ -1,4 +1,4 @@
-"""Command-line entry point for the LinkedIn MCP server."""
+"""Command-line entry point for FreeIn MCP."""
 
 import argparse
 import os
@@ -10,15 +10,15 @@ from pathlib import Path
 
 def _installed_version() -> str:
     try:
-        return version("free-linkedin-mcp")
+        return version("freein-mcp")
     except PackageNotFoundError:
-        return "0.2.0"
+        return "0.2.1"
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="free-linkedin-mcp",
-        description="Run the local LinkedIn MCP server or initialize its configuration.",
+        prog="freein-mcp",
+        description="Run the local FreeIn MCP server or initialize its configuration.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {_installed_version()}")
     parser.add_argument("--host", help="Bind address (defaults to APP_HOST or 127.0.0.1).")
@@ -54,7 +54,7 @@ def _initialize_config() -> None:
 
     if os.name == "posix":
         destination.chmod(0o600)
-    print(f"Created {destination}. Set APP_SECRET_KEY and your LinkedIn app credentials.")
+    print(f"Created {destination}. Set APP_SECRET_KEY and your API application credentials.")
 
 
 def main(argv: Sequence[str] | None = None) -> None:
