@@ -17,9 +17,9 @@ Before the first tagged release, configure PyPI to trust the dedicated publishin
 
 1. Sign in to [PyPI](https://pypi.org/).
 2. If the project does not exist yet, open [PyPI's publishing settings](https://pypi.org/manage/account/publishing/) and add a pending publisher with:
-   - **PyPI project name:** `free-linkedin-mcp` (confirm that this normalized name is available first)
+   - **PyPI project name:** `freein-mcp` (confirm that this normalized name is available first)
    - **Owner:** `MHChlagou`
-   - **Repository:** `free-linkedin-mcp`
+   - **Repository:** `freein-mcp`
    - **Workflow name:** `publish.yml`
    - **Environment:** `pypi`
 3. If the project already exists and you own it, add the same trusted publisher from that project's **Publishing** settings instead.
@@ -44,8 +44,8 @@ Official setup references: [PyPI Trusted Publishers](https://docs.pypi.org/trust
 
 4. Monitor the **Release** workflow in GitHub Actions.
 5. Verify the resulting GitHub Release contains:
-   - `free_linkedin_mcp-<version>-py3-none-any.whl`
-   - `free-linkedin-mcp-<version>.tar.gz`
+   - `freein_mcp-<version>-py3-none-any.whl`
+   - `freein-mcp-<version>.tar.gz`
    - `SHA256SUMS`
 
 The example tag above is illustrative. Always use the exact version currently declared in `pyproject.toml`.
@@ -70,8 +70,8 @@ A failed validation stops the workflow before a GitHub Release is created.
 Download the wheel from the GitHub Release assets, then install it in a Python 3.12+ environment:
 
 ```bash
-python -m pip install ./free_linkedin_mcp-<version>-py3-none-any.whl
-free-linkedin-mcp init
+python -m pip install ./freein_mcp-<version>-py3-none-any.whl
+freein-mcp init
 ```
 
 Set your LinkedIn Developer application credentials and a generated `APP_SECRET_KEY` in the resulting local `.env` file before starting the server.
