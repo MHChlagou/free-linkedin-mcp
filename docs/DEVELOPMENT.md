@@ -32,14 +32,24 @@ Register this exact redirect URI in the LinkedIn Developer Portal:
 
 `http://localhost:8000/oauth/linkedin/callback`
 
-## 4. Run checks
+## 4. Enable Git hygiene hooks
 
 ```bash
+chmod +x .githooks/commit-msg .githooks/pre-commit
+git config core.hooksPath .githooks
+```
+
+The hooks reject em dashes in staged text files and reject commit messages containing an em dash or a Co-authored-by trailer.
+
+## 5. Run checks
+
+```bash
+python scripts/check_hygiene.py --all --messages
 ruff check .
 pytest
 ```
 
-## 5. Start the server
+## 6. Start the server
 
 ```bash
 python -m app.main
