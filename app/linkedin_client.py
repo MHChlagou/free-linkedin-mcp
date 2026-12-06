@@ -15,12 +15,18 @@ POSTS_URL = "https://api.linkedin.com/rest/posts"
 def _access_token() -> tuple[str, dict[str, Any]]:
     tokens = load_tokens()
     if not tokens or not tokens.get("access_token"):
-        raise HTTPException(status_code=401, detail="LinkedIn is not connected. Visit /oauth/linkedin/start.")
+        raise HTTPException(
+            status_code=401,
+            detail="LinkedIn is not connected. Visit /oauth/linkedin/start.",
+        )
     expires_at = int(tokens.get("expires_at", 0))
     if expires_at and expires_at <= int(time.time()) + 60:
         raise HTTPException(
             status_code=401,
-            detail="LinkedIn access token is expired or about to expire. Reconnect at /oauth/linkedin/start.",
+            detail=(
+                "LinkedIn access token is expired or about to expire. "
+                "Reconnect at /oauth/linkedin/start."
+            ),
         )
     return str(tokens["access_token"]), tokens
 
@@ -33,7 +39,10 @@ async def get_profile() -> dict[str, Any]:
             headers={"Authorization": f"Bearer {access_token}"},
         )
     if response.status_code == 401:
-        raise HTTPException(status_code=401, detail="LinkedIn rejected the token. Reconnect the account.")
+        raise HTTPException(
+            status_code=401,
+            detail="LinkedIn rejected the token. Reconnect the account.",
+        )
     if response.is_error:
         raise HTTPException(status_code=502, detail="LinkedIn profile request failed.")
     return response.json()
@@ -44,7 +53,10 @@ async def publish_text_post(text: str) -> dict[str, str]:
     if not re.fullmatch(r"\d{6}", settings.linkedin_api_version):
         raise HTTPException(
             status_code=503,
-            detail="Set LINKEDIN_API_VERSION to a currently supported LinkedIn API version in YYYYMM format.",
+            detail=(
+                "Set LINKEDIN_API_VERSION to a currently supported LinkedIn API version "
+                "in YYYYMM format."
+            ),
         )
     access_token, tokens = _access_token()
     userinfo = tokens.get("userinfo") or {}
@@ -83,7 +95,10 @@ async def publish_text_post(text: str) -> dict[str, str]:
     if response.status_code == 403:
         raise HTTPException(
             status_code=403,
-            detail="LinkedIn denied post creation. Check the w_member_social permission and app access.",
+            detail=(
+                "LinkedIn denied post creation. Check the w_member_social permission "
+                "and app access."
+            ),
         )
     if response.is_error:
         raise HTTPException(
