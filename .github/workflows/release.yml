@@ -71,9 +71,9 @@ jobs:
           SMOKE_DIR="$(mktemp -d)"
           python -m venv "$SMOKE_DIR/venv"
           "$SMOKE_DIR/venv/bin/python" -m pip install dist/*.whl
-          "$SMOKE_DIR/venv/bin/free-linkedin-mcp" --version
+          "$SMOKE_DIR/venv/bin/freein-mcp" --version
           cd "$SMOKE_DIR"
-          "$SMOKE_DIR/venv/bin/free-linkedin-mcp" init
+          "$SMOKE_DIR/venv/bin/freein-mcp" init
           test -f .env
           test "$(stat -c '%a' .env)" = "600"
 

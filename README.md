@@ -1,14 +1,16 @@
-# LinkedIn MCP
+# FreeIn MCP
+
+**FreeIn MCP** is the product name. It is an independent integration client and is not affiliated with or endorsed by any third-party platform.
 
 A local-first Model Context Protocol (MCP) server for working with your own LinkedIn profile and preparing LinkedIn text posts through the official LinkedIn APIs.
 
-The project is built with Python, FastMCP, FastAPI and SQLite. Its initial development target is a single-user environment on WSL. It is not currently designed for public or multi-user deployment.
+FreeIn MCP is built with Python, FastMCP, FastAPI and SQLite. Its initial development target is a single-user environment on WSL. It is not currently designed for public or multi-user deployment.
 
 > **Important:** This is an independent, community project and is not affiliated with, endorsed by, or supported by LinkedIn. API access depends on LinkedIn's approval of your application and permissions.
 
 ## Project status
 
-The core implementation, installable Python package, automated GitHub Release workflow, and PyPI Trusted Publishing workflow are in place. The remaining work is configuring the PyPI trusted publisher, creating the first tagged release, live validation with a LinkedIn Developer application, and production hardening. See the [roadmap](ROADMAP.md).
+The core implementation, installable FreeIn MCP Python package, automated GitHub Release workflow, and PyPI Trusted Publishing workflow are in place. The remaining work is configuring the PyPI trusted publisher, creating the first tagged release, live validation with a LinkedIn Developer application, and production hardening. See the [roadmap](ROADMAP.md).
 
 | Area | Status |
 | --- | --- |
@@ -60,7 +62,7 @@ pip install .
 Initialize your local configuration:
 
 ```bash
-free-linkedin-mcp init
+freein-mcp init
 ```
 
 This creates a `.env` file in the current directory and refuses to overwrite an existing one. On POSIX systems, the file is created with owner-only permissions. The template is included in the installed wheel, so this command also works when the package is installed from a built distribution.
@@ -86,7 +88,7 @@ Register this exact local redirect URI in the LinkedIn Developer Portal:
 Start the server:
 
 ```bash
-free-linkedin-mcp
+freein-mcp
 ```
 
 The CLI also supports `--host`, `--port`, `--reload`, `--no-reload`, and `--version`. Settings default to values from `.env`; command-line host and port options override them.
