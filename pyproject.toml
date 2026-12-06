@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "freein-mcp"
 version = "0.2.1"
-description = "FreeIn MCP — a local-first MCP server for authorized professional-network workflows."
+description = "FreeIn MCP - a local-first MCP server for authorized professional-network workflows."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
