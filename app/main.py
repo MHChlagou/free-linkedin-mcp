@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import FastAPI
 
@@ -14,7 +15,12 @@ async def lifespan(_: FastAPI):
 
 
 settings = get_settings()
-app = FastAPI(title="LinkedIn MCP", version="0.2.0", lifespan=lifespan)
+try:
+    app_version = version("free-linkedin-mcp")
+except PackageNotFoundError:
+    app_version = "0.2.0"
+
+app = FastAPI(title="LinkedIn MCP", version=app_version, lifespan=lifespan)
 app.include_router(oauth_router)
 
 
