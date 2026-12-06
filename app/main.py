@@ -2,10 +2,11 @@ from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import FastAPI
 
-import app.tools as _tools  # noqa: F401
 from app.config import get_settings
 from app.mcp import mcp
 from app.oauth import router as oauth_router
+
+import app.tools as _tools  # noqa: F401
 
 
 settings = get_settings()
