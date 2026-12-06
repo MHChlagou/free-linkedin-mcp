@@ -7,6 +7,7 @@ The first development target is local execution on WSL. Deployment to a VPS will
 ## Features
 
 - LinkedIn OAuth 2.0 authorization code flow.
+- One-time OAuth state validation bound to an HTTP-only browser cookie.
 - OpenID Connect profile lookup using LinkedIn's userinfo endpoint.
 - Encrypted local storage for OAuth tokens.
 - MCP tools for reading the authorized profile.
@@ -104,6 +105,7 @@ Never call `approve_post` or `publish_approved_post` unless the user has explici
 ## Quality checks
 
 ```bash
+python scripts/check_hygiene.py --all --messages
 ruff check .
 pytest
 ```
@@ -114,7 +116,7 @@ Never commit `.env`, OAuth client secrets, access tokens, refresh tokens, privat
 
 OAuth tokens are encrypted at rest using a key derived from `APP_SECRET_KEY`. Keep that key private and back it up securely. Losing it makes the locally stored token file unreadable.
 
-The local token store is intended for single-user development. A production deployment needs a managed secret store, authenticated MCP access, stronger state persistence, rate limiting, backups, and operational monitoring.
+The OAuth state is bound to an HTTP-only cookie and expires after ten minutes. The local token store is intended for single-user development on loopback. Do not expose this server to a network or the public internet until MCP client authentication, TLS, durable OAuth state storage, rate limiting, backups, and operational monitoring are implemented.
 
 ## Current limitations
 
