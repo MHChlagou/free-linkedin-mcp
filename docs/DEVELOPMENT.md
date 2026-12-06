@@ -4,73 +4,80 @@ The project targets Python 3.12 or newer.
 
 ## 1. Clone the repository
 
-```bash
+~~~bash
 git clone https://github.com/MHChlagou/free-linkedin-mcp.git
 cd free-linkedin-mcp
-```
+~~~
 
 ## 2. Create a virtual environment
 
-```bash
+~~~bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-```
+~~~
 
 ## 3. Configure local settings
 
-```bash
-cp .env.example .env
-mkdir -p data
+~~~bash
+free-linkedin-mcp init
 python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
+~~~
 
-Set the generated value as `APP_SECRET_KEY` in `.env`. Add the LinkedIn app credentials and a currently supported API version. Do not commit the `.env` file.
+Set the generated value as APP_SECRET_KEY in .env. Add the LinkedIn app credentials and a currently supported API version. Do not commit the .env file.
 
 Register this exact redirect URI in the LinkedIn Developer Portal:
 
-`http://localhost:8000/oauth/linkedin/callback`
+http://localhost:8000/oauth/linkedin/callback
 
 ## 4. Enable Git hygiene hooks
 
-```bash
+~~~bash
 chmod +x .githooks/commit-msg .githooks/pre-commit
 git config core.hooksPath .githooks
-```
+~~~
 
 The hooks reject em dashes in staged text files and reject commit messages containing an em dash or a Co-authored-by trailer.
 
 ## 5. Run checks
 
-```bash
+~~~bash
 python scripts/check_hygiene.py --all --messages
 ruff check .
 pytest
-```
+python -m build
+python -m twine check dist/*
+~~~
 
 ## 6. Start the server
 
-```bash
-python -m app.main
-```
+~~~bash
+free-linkedin-mcp
+~~~
+
+For source-level debugging, python -m app.main remains available. The installed console command supports --host, --port, --reload, --no-reload, and --version.
 
 Health check:
 
-```bash
+~~~bash
 curl http://127.0.0.1:8000/health
-```
+~~~
 
 Start OAuth by opening:
 
-`http://127.0.0.1:8000/oauth/linkedin/start`
+http://127.0.0.1:8000/oauth/linkedin/start
 
 The MCP endpoint is:
 
-`http://127.0.0.1:8000/mcp`
+http://127.0.0.1:8000/mcp
+
+## Package artifacts
+
+Build a wheel and source distribution with python -m build. The wheel includes the configuration template used by free-linkedin-mcp init. Validate the distributions with python -m twine check dist/*.
 
 ## Implementation boundary
 
-Profile lookup uses the official LinkedIn OpenID Connect userinfo endpoint. Post publishing uses the official Posts API and requires the approved `w_member_social` permission plus a supported `LINKEDIN_API_VERSION`.
+Profile lookup uses the official LinkedIn OpenID Connect userinfo endpoint. Post publishing uses the official Posts API and requires the approved w_member_social permission plus a supported LINKEDIN_API_VERSION.
 
 Profile editing is not included because the basic OpenID Connect scopes do not grant permission to edit headline, About, experience, or skills. OAuth token refresh is not implemented yet. Reauthorize when the access token expires.

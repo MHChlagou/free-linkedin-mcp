@@ -1,11 +1,4 @@
-from app.main import app, settings
+from app.cli import main
 
 if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run(
-        app,
-        host=settings.app_host,
-        port=settings.app_port,
-        reload=settings.app_env == "development",
-    )
+    main()
