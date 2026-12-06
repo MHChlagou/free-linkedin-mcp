@@ -100,7 +100,10 @@ async def linkedin_callback(
         if token_response.is_error:
             raise HTTPException(
                 status_code=502,
-                detail="LinkedIn token exchange failed. Check the app credentials and redirect URI.",
+                detail=(
+                    "LinkedIn token exchange failed. Check the app credentials "
+                    "and redirect URI."
+                ),
             )
         token_data = token_response.json()
         access_token = token_data.get("access_token")
