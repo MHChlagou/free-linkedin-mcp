@@ -19,7 +19,7 @@ Before the first tagged release, configure PyPI to trust the dedicated publishin
 2. If the project does not exist yet, open [PyPI's publishing settings](https://pypi.org/manage/account/publishing/) and add a pending publisher with:
    - **PyPI project name:** `freein-mcp` (confirm that this normalized name is available first)
    - **Owner:** `MHChlagou`
-   - **Repository:** `freein-mcp`
+   - **Repository:** `free-linkedin-mcp`
    - **Workflow name:** `publish.yml`
    - **Environment:** `pypi`
 3. If the project already exists and you own it, add the same trusted publisher from that project's **Publishing** settings instead.
