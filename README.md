@@ -51,7 +51,7 @@ Until the first public package release is published, install the project from it
 
 ```bash
 git clone https://github.com/MHChlagou/free-linkedin-mcp.git
-cd freein-mcp
+cd free-linkedin-mcp
 
 python3 -m venv .venv
 source .venv/bin/activate
