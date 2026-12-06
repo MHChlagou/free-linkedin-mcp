@@ -91,4 +91,4 @@ jobs:
             --verify-tag \
             --generate-notes \
             --title "$GITHUB_REF_NAME" \
-            dist/* dist/SHA256SUMS
+            dist/*
