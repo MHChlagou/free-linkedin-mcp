@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.mcp import mcp
+from app import tools as _tools  # noqa: F401
 
 
 @asynccontextmanager
