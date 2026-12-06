@@ -2,10 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app import tools as _tools  # noqa: F401
 from app.config import get_settings
 from app.mcp import mcp
 from app.oauth import router as oauth_router
-from app import tools as _tools  # noqa: F401
 
 
 @asynccontextmanager
