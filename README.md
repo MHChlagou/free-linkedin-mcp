@@ -105,7 +105,7 @@ After successful authorization, the callback stores the token response encrypted
 
 The MCP endpoint is:
 
-`http://127.0.0.1:8000/mcp`
+`http://127.0.0.1:8000/mcp/`
 
 ## Available MCP tools
 

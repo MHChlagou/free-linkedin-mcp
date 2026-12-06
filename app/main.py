@@ -1,17 +1,13 @@
-from contextlib import asynccontextmanager
+# ruff: noqa: I001
+
 from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import FastAPI
 
-from app import tools as _tools  # noqa: F401
+import app.tools as _tools  # noqa: F401
 from app.config import get_settings
 from app.mcp import mcp
 from app.oauth import router as oauth_router
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    yield
 
 
 settings = get_settings()
@@ -20,7 +16,15 @@ try:
 except PackageNotFoundError:
     app_version = "0.2.0"
 
-app = FastAPI(title="LinkedIn MCP", version=app_version, lifespan=lifespan)
+# Create the MCP ASGI application with a root path.
+mcp_app = mcp.http_app(path="/")
+
+# FastMCP's lifespan initializes the Streamable HTTP session manager.
+app = FastAPI(
+    title="LinkedIn MCP",
+    version=app_version,
+    lifespan=mcp_app.lifespan,
+)
 app.include_router(oauth_router)
 
 
@@ -29,7 +33,8 @@ async def health() -> dict[str, str]:
     return {"status": "ok", "environment": settings.app_env}
 
 
-app.mount("/mcp", mcp.http_app())
+# Mount MCP exactly once; the public endpoint is /mcp/.
+app.mount("/mcp", mcp_app)
 
 
 if __name__ == "__main__":
