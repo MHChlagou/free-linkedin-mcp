@@ -156,4 +156,4 @@ Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
 ## License
 
-A license has not yet been selected for this repository. Until a license is added, no permissions beyond the rights granted by applicable copyright law should be assumed. See the repository owner for licensing status.
+This project is licensed under the [MIT License](LICENSE). You may use, copy, modify, distribute, sublicense, and sell copies of the software, subject to the license conditions.
