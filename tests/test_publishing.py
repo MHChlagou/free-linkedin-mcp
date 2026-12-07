@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -130,6 +131,42 @@ async def test_failure_without_a_message_records_the_error_type(
         await publishing.publish_draft(draft_id, DraftStatus.SCHEDULED)
 
     assert draft_store.get_draft(draft_id)["failure_reason"] == "TimeoutError"
+
+
+async def test_published_post_is_logged_with_its_identifiers(
+    published_texts: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    draft_id = _scheduled_draft_id(NOW + timedelta(hours=1), "Text that stays out of the log")
+
+    with caplog.at_level(logging.INFO, logger="app.publishing"):
+        await publishing.publish_draft(draft_id, DraftStatus.SCHEDULED)
+
+    (record,) = caplog.records
+    assert record.getMessage() == "Post published"
+    assert record.draft_id == draft_id
+    assert record.linkedin_post_id == "urn:li:share:1"
+    assert "Text that stays out of the log" not in caplog.text
+
+
+async def test_failed_publish_is_logged_without_the_error_message(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    draft_id = _scheduled_draft_id(NOW + timedelta(hours=1))
+
+    async def refused_publish(
+        text: str, visibility: str, attachment: dict | None
+    ) -> dict[str, str]:
+        raise LinkedInError("LinkedIn rejected the token. Reconnect the account.")
+
+    monkeypatch.setattr(publishing, "publish_post", refused_publish)
+
+    with caplog.at_level(logging.INFO, logger="app.publishing"), pytest.raises(LinkedInError):
+        await publishing.publish_draft(draft_id, DraftStatus.SCHEDULED)
+
+    (record,) = caplog.records
+    assert record.levelno == logging.WARNING
+    assert record.draft_id == draft_id
+    assert record.error_type == "LinkedInError"
 
 
 async def test_unapproved_draft_is_never_published(published_texts: list[str]) -> None:

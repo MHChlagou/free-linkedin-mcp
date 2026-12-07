@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from app.approval import DraftStatus
@@ -30,6 +31,8 @@ from app.post_content import (
 from app.publishing import parse_schedule_time, publish_draft
 from app.token_store import delete_tokens
 
+logger = logging.getLogger(__name__)
+
 
 @mcp.tool
 async def get_my_profile() -> dict[str, Any]:
@@ -50,6 +53,7 @@ def disconnect_linkedin() -> dict[str, str]:
     This does not revoke the token at LinkedIn. Reconnect at /oauth/linkedin/start.
     """
     delete_tokens()
+    logger.info("LinkedIn credentials removed")
     return {"status": "not_connected"}
 
 
@@ -208,6 +212,10 @@ async def delete_published_post(draft_id: str) -> dict[str, Any]:
     if not draft["linkedin_post_id"]:
         raise LinkedInError("LinkedIn did not return an ID for this post. Delete it on LinkedIn.")
     await delete_post(draft["linkedin_post_id"])
+    logger.info(
+        "Post deleted",
+        extra={"draft_id": draft_id, "linkedin_post_id": draft["linkedin_post_id"]},
+    )
     return transition(draft_id, DraftStatus.PUBLISHED, DraftStatus.DELETED)
 
 

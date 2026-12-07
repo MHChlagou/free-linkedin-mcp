@@ -79,6 +79,22 @@ def linkedin(monkeypatch: pytest.MonkeyPatch, connected: None) -> FakeLinkedIn:
     return fake
 
 
+async def test_profile_lookup_reports_a_rejected_token(linkedin: FakeLinkedIn) -> None:
+    linkedin.overrides[("GET", "/v2/userinfo")] = httpx.Response(401)
+
+    with pytest.raises(LinkedInError, match="rejected the token. Reconnect"):
+        await linkedin_client.get_profile()
+
+
+async def test_publishing_reports_a_rejected_token(linkedin: FakeLinkedIn) -> None:
+    linkedin.overrides[("POST", "/rest/posts")] = httpx.Response(
+        401, json={"message": "The token used in the request has been revoked by the user"}
+    )
+
+    with pytest.raises(LinkedInError, match="rejected the token. Reconnect"):
+        await linkedin_client.publish_post("Hello")
+
+
 async def test_profile_lookup_reports_a_missing_connection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
