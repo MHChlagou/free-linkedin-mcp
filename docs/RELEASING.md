@@ -9,7 +9,7 @@ The release workflow creates GitHub Releases containing the installable Python d
 - CI is green on the commit to be tagged.
 - The GitHub Actions workflow has permission to create repository releases.
 
-The GitHub Release workflow is separate from PyPI publishing. Once the PyPI Trusted Publisher is configured, publishing is triggered automatically when a GitHub Release is published.
+The GitHub Release workflow is separate from PyPI publishing. Once the PyPI Trusted Publisher is configured, the Release workflow starts the publishing workflow as its last step.
 
 ## Configure PyPI Trusted Publishing (one time)
 
@@ -89,13 +89,21 @@ The checksum file covers the wheel and source distribution. It does not provide 
 
 ## Automatic PyPI publication
 
-After a GitHub Release is published, `.github/workflows/publish.yml` checks out the exact release tag, verifies that its tag matches the package version, rebuilds and validates the wheel and source distribution, and publishes them using `pypa/gh-action-pypi-publish`.
+After the Release workflow has created the GitHub Release, its last step starts `.github/workflows/publish.yml` for the same tag. That workflow checks out the exact release tag, verifies that the tag matches the package version, rebuilds and validates the wheel and source distribution, and publishes them using `pypa/gh-action-pypi-publish`.
+
+The Release workflow starts it explicitly because a release created with the workflow's own `GITHUB_TOKEN` does not emit an event that starts other workflows. Releases v0.2.0, v0.2.1 and v0.3.0 were created before this was in place and were not published to PyPI.
+
+To publish an existing release, or to retry one, start the workflow by hand:
+
+```bash
+gh workflow run publish.yml --ref main -f tag=v0.3.0
+```
 
 The publishing job:
-- Runs only for a published GitHub Release.
+- Runs when the Release workflow starts it, when it is started by hand for a tag, or when a person publishes a GitHub Release.
 - Uses the dedicated GitHub `pypi` environment.
 - Has only the `id-token: write` permission needed for OIDC Trusted Publishing.
 - Does not use a stored PyPI API token.
 - Stops if the tag/version check or distribution validation fails.
 
-If the Trusted Publisher has not been configured, PyPI publication will fail while the already-created GitHub Release remains available. Configure the publisher and re-run the failed **Publish to PyPI** workflow for that release.
+If the Trusted Publisher has not been configured, PyPI publication will fail while the already-created GitHub Release remains available. Configure the publisher and re-run the failed **Publish to PyPI** workflow for that release, or start it by hand as shown above.
