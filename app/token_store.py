@@ -58,6 +58,14 @@ def load_tokens() -> dict[str, Any] | None:
     return value
 
 
+def granted_scopes(tokens: dict[str, Any]) -> list[str] | None:
+    """Return the scopes LinkedIn reported for the token, or None if it reported none."""
+    scope = tokens.get("scope")
+    if not isinstance(scope, str):
+        return None
+    return scope.replace(",", " ").split()
+
+
 def delete_tokens() -> None:
     path = _path()
     if path.exists():

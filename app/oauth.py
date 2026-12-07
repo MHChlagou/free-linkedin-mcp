@@ -1,6 +1,5 @@
 import secrets
 import time
-from typing import Any
 from urllib.parse import urlencode
 
 import httpx
@@ -8,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.config import get_settings
-from app.token_store import save_tokens
+from app.token_store import granted_scopes, save_tokens
 
 router = APIRouter(prefix="/oauth/linkedin", tags=["linkedin-oauth"])
 _pending_states: dict[str, float] = {}
@@ -16,13 +15,6 @@ _pending_states: dict[str, float] = {}
 AUTHORIZATION_URL = "https://www.linkedin.com/oauth/v2/authorization"
 TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken"
 USERINFO_URL = "https://api.linkedin.com/v2/userinfo"
-
-
-def _granted_scopes(token_data: dict[str, Any]) -> list[str] | None:
-    scope = token_data.get("scope")
-    if not isinstance(scope, str):
-        return None
-    return scope.replace(",", " ").split()
 
 
 @router.get("/start")
@@ -139,7 +131,7 @@ async def linkedin_callback(
             "email": userinfo.get("email"),
             "member_id": userinfo.get("sub"),
             "requested_scopes": settings.scopes,
-            "granted_scopes": _granted_scopes(token_data),
+            "granted_scopes": granted_scopes(token_data),
             "message": (
                 "LinkedIn OAuth completed. Credentials were stored encrypted on this machine."
             ),

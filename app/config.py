@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     app_secret_key: str = ""
     token_store_path: str = "data/linkedin_tokens.enc"
     database_path: str = "data/linkedin_mcp.db"
+    media_dir: str = "data/media"
 
     @property
     def scopes(self) -> list[str]:
