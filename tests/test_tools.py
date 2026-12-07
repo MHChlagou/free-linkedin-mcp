@@ -160,6 +160,51 @@ def test_attaching_a_file_resets_the_approval(media_dir: Path) -> None:
         tools.attach_image_to_draft.fn(draft_id, "../photo.png")
 
 
+def test_attaching_images_or_a_link_thumbnail_resets_the_approval(media_dir: Path) -> None:
+    (media_dir / "one.png").write_bytes(b"first")
+    (media_dir / "two.png").write_bytes(b"second")
+    draft_id = _approved_draft_id()
+
+    with_images = tools.attach_images_to_draft.fn(
+        draft_id,
+        [
+            tools.ImageFile(file_name="one.png", alt_text="First"),
+            tools.ImageFile(file_name="two.png"),
+        ],
+    )
+    assert with_images["status"] == "draft"
+    assert with_images["attachment"]["kind"] == "images"
+    assert [image["alt_text"] for image in with_images["attachment"]["images"]] == ["First", ""]
+    assert tools.get_post_draft.fn(draft_id)["attachment"] == with_images["attachment"]
+
+    with pytest.raises(ValueError, match="2 to 20 images"):
+        tools.attach_images_to_draft.fn(draft_id, [tools.ImageFile(file_name="one.png")])
+
+    tools.submit_post_for_approval.fn(draft_id)
+    tools.approve_post.fn(draft_id, POST_TEXT)
+    with_link = tools.attach_link_to_draft.fn(
+        draft_id, "https://example.com/post", "A title", "", "one.png"
+    )
+    assert with_link["status"] == "draft"
+    assert with_link["attachment"]["thumbnail"]["file_name"] == "one.png"
+
+
+async def test_images_tool_accepts_the_arguments_a_client_sends(media_dir: Path) -> None:
+    (media_dir / "one.png").write_bytes(b"first")
+    (media_dir / "two.png").write_bytes(b"second")
+    draft = tools.create_post_draft.fn(POST_TEXT)
+
+    result = await tools.attach_images_to_draft.run(
+        {
+            "draft_id": draft["id"],
+            "images": [{"file_name": "one.png", "alt_text": "First"}, {"file_name": "two.png"}],
+        }
+    )
+
+    attachment = result.structured_content["attachment"]
+    assert [image["file_name"] for image in attachment["images"]] == ["one.png", "two.png"]
+
+
 def test_approved_draft_can_be_scheduled_and_cancelled() -> None:
     draft_id = _approved_draft_id()
     publish_at = datetime.now(UTC) + timedelta(days=1)

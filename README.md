@@ -28,6 +28,7 @@ The core implementation is in place and released: the package is on [PyPI](https
 | Draft editing, scheduling and failure tracking | Implemented |
 | LinkedIn text-post API integration | Implemented; validated against the live API |
 | Link, image and document posts | Implemented; validated against the live API |
+| Multi-image posts and link thumbnails | Implemented; live test pending |
 | Post deletion | Implemented; validated against the live API |
 | Comments and reactions | Implemented; needs `w_member_social_feed`, live test pending |
 | Multi-user / public deployment | Not supported |
@@ -41,7 +42,7 @@ The core implementation is in place and released: the package is on [PyPI](https
 - Persistent local post drafts using SQLite.
 - Explicit approval state before a post can be published. Editing a draft, its visibility or its attachment clears the approval.
 - Text-post publishing through LinkedIn's official Posts API, with the text escaped for LinkedIn's little text format.
-- Optional link, image or document attachment, and a choice between public and connections-only visibility.
+- Optional attachment (a link with an optional thumbnail, one image, 2 to 20 images or a document), and a choice between public and connections-only visibility.
 - Scheduled publishing of an approved draft while the server is running.
 - A stored failure reason on drafts that could not be published, and a retry path.
 - Deletion of a published post, comments and reactions through the official APIs.
@@ -199,8 +200,9 @@ Drafts are kept across a reconnect. A draft whose publish failed because of the 
 | `disconnect_linkedin` | Delete the credentials stored on this machine. |
 | `create_post_draft` | Save a local post draft with a visibility of `PUBLIC` or `CONNECTIONS`. |
 | `update_post_draft` | Change a draft's text or visibility. |
-| `attach_link_to_draft` | Attach a link with a title and description. |
+| `attach_link_to_draft` | Attach a link with a title, a description and an optional thumbnail. |
 | `attach_image_to_draft` | Attach a JPG, PNG or GIF from the media directory. |
+| `attach_images_to_draft` | Attach 2 to 20 images from the media directory, shown in the given order. |
 | `attach_document_to_draft` | Attach a PDF, PPT, PPTX, DOC or DOCX from the media directory. |
 | `remove_draft_attachment` | Remove a draft's attachment. |
 | `discard_post_draft` | Permanently delete a draft that is not published. |
@@ -228,7 +230,9 @@ A draft goes through `draft`, `pending_approval`, `approved`, optionally `schedu
 
 Image and document attachments are read only from the directory set by `MEDIA_DIR` (default `data/media`). Copy the file there first and pass its name. With Docker Compose the directory is inside the `freein_data` volume, for example `docker compose cp photo.png freein-mcp:/app/data/media/`. The file is hashed when it is attached, and publishing is refused if it changed afterwards.
 
-LinkedIn does not read link previews through the API, so a link post shows the title and description you provide and no thumbnail.
+LinkedIn does not read link previews through the API, so a link post shows the title and description you provide. It has a thumbnail only if you pass `thumbnail_file_name`, an image in the media directory.
+
+A multi-image post takes 2 to 20 images, each with optional alt text. Every attached file is checked again when the post is published: if one changed after it was attached, the post is not created.
 
 ### Scheduling
 

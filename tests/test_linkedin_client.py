@@ -8,7 +8,12 @@ import pytest
 
 from app import linkedin_client
 from app.linkedin_client import LinkedInError, ReactionType
-from app.post_content import build_document_attachment, build_image_attachment
+from app.post_content import (
+    build_document_attachment,
+    build_image_attachment,
+    build_images_attachment,
+    build_link_attachment,
+)
 
 MEMBER_URN = "urn:li:person:member-1"
 UPLOAD_URL = "https://www.linkedin.com/dms-uploads/target"
@@ -180,6 +185,68 @@ async def test_link_post_sends_an_article(linkedin: FakeLinkedIn) -> None:
     assert linkedin.body(0)["content"] == {
         "article": {"source": "https://example.com/a", "title": "A title"}
     }
+
+
+async def test_link_post_uploads_its_thumbnail_as_an_image(
+    linkedin: FakeLinkedIn, media_dir: Path
+) -> None:
+    (media_dir / "preview.png").write_bytes(b"thumbnail-bytes")
+    link = build_link_attachment("https://example.com/a", "A title", "About", "preview.png")
+
+    await linkedin_client.publish_post("Read this", "PUBLIC", link)
+
+    initialize, upload, post = linkedin.requests
+    assert initialize.url.path == "/rest/images"
+    assert upload.content == b"thumbnail-bytes"
+    assert json.loads(post.content)["content"] == {
+        "article": {
+            "source": "https://example.com/a",
+            "title": "A title",
+            "description": "About",
+            "thumbnail": "urn:li:image:9",
+        }
+    }
+
+
+async def test_multi_image_post_uploads_every_image_in_order(
+    linkedin: FakeLinkedIn, media_dir: Path
+) -> None:
+    (media_dir / "one.png").write_bytes(b"first")
+    (media_dir / "two.png").write_bytes(b"second")
+    attachment = build_images_attachment([("two.png", "Second"), ("one.png", "")])
+
+    await linkedin_client.publish_post("Look", "CONNECTIONS", attachment)
+
+    assert [(request.method, request.url.path) for request in linkedin.requests] == [
+        ("POST", "/rest/images"),
+        ("PUT", "/dms-uploads/target"),
+        ("POST", "/rest/images"),
+        ("PUT", "/dms-uploads/target"),
+        ("POST", "/rest/posts"),
+    ]
+    assert [linkedin.requests[index].content for index in (1, 3)] == [b"second", b"first"]
+    assert linkedin.body(4)["content"] == {
+        "multiImage": {
+            "images": [
+                {"id": "urn:li:image:9", "altText": "Second"},
+                {"id": "urn:li:image:9"},
+            ]
+        }
+    }
+
+
+async def test_multi_image_post_is_not_created_when_an_image_changed(
+    linkedin: FakeLinkedIn, media_dir: Path
+) -> None:
+    (media_dir / "one.png").write_bytes(b"first")
+    (media_dir / "two.png").write_bytes(b"second")
+    attachment = build_images_attachment([("one.png", ""), ("two.png", "")])
+    (media_dir / "two.png").write_bytes(b"swapped")
+
+    with pytest.raises(ValueError, match="changed after it was attached"):
+        await linkedin_client.publish_post("Look", "PUBLIC", attachment)
+
+    assert "/rest/posts" not in [request.url.path for request in linkedin.requests]
 
 
 async def test_image_post_uploads_the_file_first(
