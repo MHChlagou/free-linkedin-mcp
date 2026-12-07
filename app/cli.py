@@ -12,7 +12,7 @@ def _installed_version() -> str:
     try:
         return version("freein-mcp")
     except PackageNotFoundError:
-        return "0.2.1"
+        return "0.3.0"
 
 
 def _build_parser() -> argparse.ArgumentParser:
