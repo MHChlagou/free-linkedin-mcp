@@ -10,7 +10,7 @@ FreeIn MCP is built with Python, FastMCP, FastAPI and SQLite. It is designed for
 
 ## Project status
 
-The core implementation, Python package, GitHub Release workflow, PyPI Trusted Publishing workflow, and Docker image publishing workflow are in place. First public package and container-image publication, live validation with a LinkedIn Developer application, and production hardening remain outstanding. See the [roadmap](ROADMAP.md).
+The core implementation is in place and released: the package is on [PyPI](https://pypi.org/project/freein-mcp/), tagged GitHub Releases carry the distributions and checksums, and the Docker image is on GitHub Container Registry. Text, link, image and document posts, scheduling and post deletion have been run against the live LinkedIn API. Comments and reactions, which need an additional LinkedIn permission, and production hardening remain outstanding. See the [roadmap](ROADMAP.md).
 
 | Area | Status |
 | --- | --- |
@@ -18,17 +18,18 @@ The core implementation, Python package, GitHub Release workflow, PyPI Trusted P
 | Python wheel and source distribution packaging | Implemented |
 | CLI installation and local configuration initialization | Implemented |
 | Dockerfile and Docker Compose configuration | Implemented |
-| Automated GHCR image publishing | Workflow configured; first publish pending |
-| Automated tagged GitHub Releases with checksums | Implemented; first release pending |
-| PyPI publication through Trusted Publishing | Implemented; publisher setup and first release pending |
+| Automated GHCR image publishing | Implemented; public image published |
+| Automated tagged GitHub Releases with checksums | Implemented |
+| PyPI publication through Trusted Publishing | Implemented; published as `freein-mcp` |
 | LinkedIn OAuth 2.0 flow | Implemented; live credentials required |
 | Encrypted local token storage | Implemented |
 | OIDC profile lookup | Implemented |
 | Local post drafts and approval workflow | Implemented |
 | Draft editing, scheduling and failure tracking | Implemented |
-| LinkedIn text-post API integration | Implemented; permission and live test pending |
-| Link, image and document posts | Implemented; live test pending |
-| Post deletion, comments and reactions | Implemented; permission and live test pending |
+| LinkedIn text-post API integration | Implemented; validated against the live API |
+| Link, image and document posts | Implemented; validated against the live API |
+| Post deletion | Implemented; validated against the live API |
+| Comments and reactions | Implemented; needs `w_member_social_feed`, live test pending |
 | Multi-user / public deployment | Not supported |
 
 ## Features
@@ -52,8 +53,8 @@ The core implementation, Python package, GitHub Release workflow, PyPI Trusted P
 
 ## Requirements
 
-- Python 3.12 or newer and Git for source installation, or Docker Engine with the Docker Compose plugin.
-- Ubuntu or another Linux distribution, including WSL, for source installation.
+- Python 3.12 or newer for installation with pip (and Git to install from source), or Docker Engine with the Docker Compose plugin.
+- Ubuntu or another Linux distribution, including WSL, for installation with pip.
 - A LinkedIn Developer application with the products and permissions required for the operations you intend to use.
 
 ## Run with Docker Compose
@@ -100,11 +101,20 @@ Check the service health with `curl http://127.0.0.1:8000/health` and view logs 
 
 The Compose configuration binds the published port to `127.0.0.1` only and persists encrypted tokens and SQLite drafts in the `freein_data` named volume. Do not expose this service publicly. Each tester should run an isolated local instance and authorize their own LinkedIn account. A shared LinkedIn Developer application can be used only if it has the required products and permissions.
 
-The first GHCR package may need to be made public in the repository owner's GitHub Packages settings before users can pull it without authenticating. Until the first image is published, build locally with `docker compose up -d --build`.
+The image is public, so `docker compose pull` needs no authentication. Tags follow the releases (for example `0.3.0`), and `latest` tracks `main`. To build the image locally instead, run `docker compose up -d --build`.
 
-## Install from source (WSL / Linux)
+## Install with pip (WSL / Linux)
 
-Until the first public Python package release is published, install the project from its source repository:
+Install the released package from [PyPI](https://pypi.org/project/freein-mcp/) into a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install freein-mcp
+```
+
+To run unreleased changes instead, install from the source repository in the same way:
 
 ```bash
 git clone https://github.com/MHChlagou/free-linkedin-mcp.git
@@ -256,12 +266,11 @@ Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 - LinkedIn profile editing is not implemented because the available API permissions do not grant those capabilities.
 - Post publishing requires LinkedIn approval for `w_member_social` and a valid `LINKEDIN_API_VERSION`.
 - Draft storage uses local SQLite and is intended for one local development instance.
-- Live OAuth and real publication have not been validated without the user's LinkedIn application credentials. This includes link, image and document posts, the `CONNECTIONS` visibility, post deletion, comments and reactions, which follow LinkedIn's documentation but have not been run against the live API.
+- Live validation so far used connections-only posts: text, link, image and document posts, scheduling and post deletion were accepted by LinkedIn. Comments and reactions follow LinkedIn's documentation but have not been run successfully, because they need `w_member_social_feed`. How escaped text is displayed has not been checked, since the application cannot read posts back.
 - Post text is limited to 3,000 characters, the limit of LinkedIn's own editor. The API documentation does not state a limit.
 - Post text is treated as plain text. Mentions are not supported; hashtags written as `#topic` are kept.
 - Scheduled posts are published only while the server is running.
 - `disconnect_linkedin` removes the local credentials but does not revoke the token at LinkedIn.
-- PyPI publication requires the one-time Trusted Publisher configuration described in [RELEASING.md](docs/RELEASING.md). Until the first successful PyPI release, install from source or download and install a wheel from a GitHub Release.
 
 ## Documentation
 
