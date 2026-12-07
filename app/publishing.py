@@ -52,13 +52,21 @@ async def publish_draft(draft_id: str, expected_status: DraftStatus) -> dict[str
             DraftStatus.FAILED,
             failure_reason=str(exc) or type(exc).__name__,
         )
+        logger.warning(
+            "Publish failed", extra={"draft_id": draft_id, "error_type": type(exc).__name__}
+        )
         raise
-    return transition(
+    published = transition(
         draft_id,
         DraftStatus.PUBLISHING,
         DraftStatus.PUBLISHED,
         linkedin_post_id=result.get("linkedin_post_id"),
     )
+    logger.info(
+        "Post published",
+        extra={"draft_id": draft_id, "linkedin_post_id": result.get("linkedin_post_id")},
+    )
+    return published
 
 
 async def publish_due_drafts(now: datetime | None = None) -> None:

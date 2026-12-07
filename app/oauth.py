@@ -1,3 +1,4 @@
+import logging
 import secrets
 import time
 from urllib.parse import urlencode
@@ -9,6 +10,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from app.config import get_settings
 from app.token_store import granted_scopes, save_tokens
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/oauth/linkedin", tags=["linkedin-oauth"])
 _pending_states: dict[str, float] = {}
 
@@ -123,6 +125,9 @@ async def linkedin_callback(
     token_data["expires_at"] = int(time.time()) + int(token_data.get("expires_in", 0))
     token_data["userinfo"] = userinfo
     save_tokens(token_data)
+    logger.info(
+        "LinkedIn account connected", extra={"granted_scopes": granted_scopes(token_data)}
+    )
 
     response = JSONResponse(
         {

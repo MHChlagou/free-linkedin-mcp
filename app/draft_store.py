@@ -68,6 +68,12 @@ def _connect() -> Iterator[sqlite3.Connection]:
         connection.close()
 
 
+def check_database() -> None:
+    """Raise sqlite3.Error or OSError if the draft database cannot be opened and read."""
+    with _connect() as connection:
+        connection.execute("SELECT 1 FROM post_drafts LIMIT 1")
+
+
 def _to_draft(row: sqlite3.Row) -> dict[str, Any]:
     draft = dict(row)
     if draft["attachment"] is not None:

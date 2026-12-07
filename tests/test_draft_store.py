@@ -36,6 +36,17 @@ def test_draft_persists_and_requires_approval() -> None:
     assert publishing["status"] == "publishing"
 
 
+def test_database_check_passes_on_a_new_database_and_fails_on_an_unreadable_one(
+    draft_database: Path,
+) -> None:
+    draft_store.check_database()
+
+    draft_database.write_bytes(b"this is not a SQLite database file, just some bytes")
+
+    with pytest.raises(sqlite3.DatabaseError):
+        draft_store.check_database()
+
+
 def test_transition_rejects_a_step_the_workflow_does_not_allow() -> None:
     draft = draft_store.create_draft("Unreviewed content")
 

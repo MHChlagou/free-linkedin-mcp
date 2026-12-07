@@ -166,6 +166,10 @@ Check the health endpoint:
 curl http://127.0.0.1:8000/health
 ```
 
+It answers with `"database": "ok"` and the state of the LinkedIn connection (`connected`, `expired`, `not_connected` or `unreadable_credentials`). If the draft database cannot be read, it answers with HTTP 503. The LinkedIn state does not change the HTTP status, because the server runs before an account is connected.
+
+The server writes its logs to standard error as one JSON object per line. Set `LOG_LEVEL` in `.env` to change the level. Post text, tokens and profile data are not logged; values that look like credentials, and the `code` and `state` of the OAuth callback, are replaced with `[redacted]`.
+
 Open the following URL to start LinkedIn authorization:
 
 `http://127.0.0.1:8000/oauth/linkedin/start`
@@ -175,6 +179,16 @@ After successful authorization, the callback stores the token response encrypted
 The MCP endpoint is:
 
 `http://localhost:8000/mcp/`
+
+### Reconnect when the token expires or is revoked
+
+A LinkedIn access token lasts 60 days. LinkedIn issues refresh tokens only to approved partner applications, so the server cannot renew it and you authorize again instead:
+
+1. Call `get_connection_status` at any time to see how many days are left.
+2. Once the token has expired, or you removed the application's access in your LinkedIn settings, the tools answer with a message that asks you to reconnect.
+3. Open `http://127.0.0.1:8000/oauth/linkedin/start` again. The new token replaces the stored one.
+
+Drafts are kept across a reconnect. A draft whose publish failed because of the token is marked `failed` with the reason; after reconnecting, check that the post is not on LinkedIn, then use `retry_failed_post`.
 
 ## Available MCP tools
 
@@ -262,7 +276,7 @@ Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
 ## Current limitations
 
-- OAuth refresh is not implemented. Reconnect when the access token expires.
+- The access token is not refreshed, because LinkedIn issues refresh tokens only to approved partner applications. Reconnect every 60 days.
 - LinkedIn profile editing is not implemented because the available API permissions do not grant those capabilities.
 - Post publishing requires LinkedIn approval for `w_member_social` and a valid `LINKEDIN_API_VERSION`.
 - Draft storage uses local SQLite and is intended for one local development instance.
