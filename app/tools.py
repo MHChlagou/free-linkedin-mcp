@@ -1,5 +1,7 @@
 from typing import Any
 
+from pydantic import BaseModel
+
 from app.approval import DraftStatus
 from app.draft_store import (
     create_draft,
@@ -25,6 +27,7 @@ from app.post_content import (
     PostVisibility,
     build_document_attachment,
     build_image_attachment,
+    build_images_attachment,
     build_link_attachment,
 )
 from app.publishing import parse_schedule_time, publish_draft
@@ -73,13 +76,20 @@ def update_post_draft(
 
 @mcp.tool
 def attach_link_to_draft(
-    draft_id: str, url: str, title: str, description: str = ""
+    draft_id: str,
+    url: str,
+    title: str,
+    description: str = "",
+    thumbnail_file_name: str = "",
 ) -> dict[str, Any]:
     """Attach a link to a draft, replacing any attachment. The draft needs a new approval.
 
     LinkedIn does not read the page, so the title and description shown come from here.
+    The optional thumbnail is a JPG, PNG or GIF from the server's media directory.
     """
-    return set_draft_attachment(draft_id, build_link_attachment(url, title, description))
+    return set_draft_attachment(
+        draft_id, build_link_attachment(url, title, description, thumbnail_file_name)
+    )
 
 
 @mcp.tool
@@ -89,6 +99,24 @@ def attach_image_to_draft(draft_id: str, file_name: str, alt_text: str = "") -> 
     The draft needs a new approval.
     """
     return set_draft_attachment(draft_id, build_image_attachment(file_name, alt_text))
+
+
+class ImageFile(BaseModel):
+    file_name: str
+    alt_text: str = ""
+
+
+@mcp.tool
+def attach_images_to_draft(draft_id: str, images: list[ImageFile]) -> dict[str, Any]:
+    """Attach 2 to 20 JPG, PNG or GIF files from the server's media directory.
+
+    They are shown in the given order and replace any attachment. The draft needs a new
+    approval.
+    """
+    return set_draft_attachment(
+        draft_id,
+        build_images_attachment([(image.file_name, image.alt_text) for image in images]),
+    )
 
 
 @mcp.tool
@@ -102,7 +130,7 @@ def attach_document_to_draft(draft_id: str, file_name: str, title: str) -> dict[
 
 @mcp.tool
 def remove_draft_attachment(draft_id: str) -> dict[str, Any]:
-    """Remove a draft's link, image or document. The draft needs a new approval."""
+    """Remove a draft's link, images or document. The draft needs a new approval."""
     return set_draft_attachment(draft_id, None)
 
 

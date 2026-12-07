@@ -7,6 +7,7 @@ from app.post_content import (
     MAX_POST_CHARACTERS,
     build_document_attachment,
     build_image_attachment,
+    build_images_attachment,
     build_link_attachment,
     escape_little_text,
     read_attachment_file,
@@ -55,6 +56,66 @@ def test_link_attachment_needs_a_web_url_and_a_title() -> None:
             build_link_attachment(url, "Title")
     with pytest.raises(ValueError, match="title"):
         build_link_attachment("https://example.com", "  ")
+
+
+def test_link_thumbnail_is_an_image_from_the_media_directory(media_dir: Path) -> None:
+    (media_dir / "preview.png").write_bytes(b"thumbnail-bytes")
+    (media_dir / "deck.pdf").write_bytes(b"pdf")
+
+    attachment = build_link_attachment("https://example.com/a", "Title", "", "preview.png")
+
+    assert attachment["thumbnail"]["file_name"] == "preview.png"
+    assert read_attachment_file(attachment["thumbnail"]) == b"thumbnail-bytes"
+    with pytest.raises(ValueError, match="Unsupported file type"):
+        build_link_attachment("https://example.com/a", "Title", "", "deck.pdf")
+    with pytest.raises(ValueError, match="inside the media directory"):
+        build_link_attachment("https://example.com/a", "Title", "", "../preview.png")
+
+
+def test_changed_link_thumbnail_is_refused(media_dir: Path) -> None:
+    (media_dir / "preview.png").write_bytes(b"reviewed")
+    attachment = build_link_attachment("https://example.com/a", "Title", "", "preview.png")
+
+    (media_dir / "preview.png").write_bytes(b"swapped")
+
+    with pytest.raises(ValueError, match="changed after it was attached"):
+        read_attachment_file(attachment["thumbnail"])
+
+
+def test_images_attachment_keeps_the_order_and_records_each_hash(media_dir: Path) -> None:
+    (media_dir / "one.png").write_bytes(b"first")
+    (media_dir / "two.jpg").write_bytes(b"second")
+
+    attachment = build_images_attachment([("two.jpg", " Second "), ("one.png", "")])
+
+    assert attachment["kind"] == "images"
+    assert [image["file_name"] for image in attachment["images"]] == ["two.jpg", "one.png"]
+    assert [image["alt_text"] for image in attachment["images"]] == ["Second", ""]
+    assert [read_attachment_file(image) for image in attachment["images"]] == [
+        b"second",
+        b"first",
+    ]
+
+
+@pytest.mark.parametrize("image_count", [0, 1, 21])
+def test_images_attachment_needs_2_to_20_images(media_dir: Path, image_count: int) -> None:
+    (media_dir / "one.png").write_bytes(b"first")
+
+    with pytest.raises(ValueError, match=f"2 to 20 images; {image_count} were given"):
+        build_images_attachment([("one.png", "")] * image_count)
+
+
+def test_images_attachment_accepts_20_images_and_checks_every_file(media_dir: Path) -> None:
+    (media_dir / "one.png").write_bytes(b"first")
+    (media_dir / "notes.pdf").write_bytes(b"pdf")
+
+    assert len(build_images_attachment([("one.png", "")] * 20)["images"]) == 20
+    with pytest.raises(ValueError, match="Unsupported file type"):
+        build_images_attachment([("one.png", ""), ("notes.pdf", "")])
+    with pytest.raises(ValueError, match="No file named missing.png"):
+        build_images_attachment([("one.png", ""), ("missing.png", "")])
+    with pytest.raises(ValueError, match="alt text"):
+        build_images_attachment([("one.png", ""), ("one.png", "a" * 4087)])
 
 
 def test_image_attachment_records_the_file_hash(media_dir: Path) -> None:

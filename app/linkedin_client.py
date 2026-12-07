@@ -160,13 +160,13 @@ async def _upload_media(
     client: httpx.AsyncClient,
     headers: dict[str, str],
     owner_urn: str,
-    attachment: dict[str, Any],
+    media: dict[str, Any],
 ) -> str:
-    """Upload an attached image or document and return its LinkedIn URN."""
-    is_image = attachment["kind"] == AttachmentKind.IMAGE
-    upload_api_url = IMAGES_URL if is_image else DOCUMENTS_URL
-    urn_field = "image" if is_image else "document"
-    content = await asyncio.to_thread(read_attachment_file, attachment)
+    """Upload a document attachment or a recorded image and return its LinkedIn URN."""
+    is_document = media.get("kind") == AttachmentKind.DOCUMENT
+    upload_api_url = DOCUMENTS_URL if is_document else IMAGES_URL
+    urn_field = "document" if is_document else "image"
+    content = await asyncio.to_thread(read_attachment_file, media)
 
     response = await client.post(
         f"{upload_api_url}?action=initializeUpload",
@@ -191,6 +191,18 @@ async def _upload_media(
     return str(media_urn)
 
 
+async def _uploaded_image(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    author_urn: str,
+    image: dict[str, Any],
+) -> dict[str, str]:
+    uploaded = {"id": await _upload_media(client, headers, author_urn, image)}
+    if image["alt_text"]:
+        uploaded["altText"] = image["alt_text"]
+    return uploaded
+
+
 async def _post_content(
     client: httpx.AsyncClient,
     headers: dict[str, str],
@@ -203,15 +215,22 @@ async def _post_content(
         article = {"source": attachment["url"], "title": attachment["title"]}
         if attachment["description"]:
             article["description"] = attachment["description"]
+        thumbnail = attachment.get("thumbnail")
+        if thumbnail:
+            article["thumbnail"] = await _upload_media(client, headers, author_urn, thumbnail)
         return {"article": article}
-
-    media = {"id": await _upload_media(client, headers, author_urn, attachment)}
+    if attachment["kind"] == AttachmentKind.IMAGES:
+        # One after the other, so the images keep their order and one failure stops the rest.
+        images = [
+            await _uploaded_image(client, headers, author_urn, image)
+            for image in attachment["images"]
+        ]
+        return {"multiImage": {"images": images}}
     if attachment["kind"] == AttachmentKind.IMAGE:
-        if attachment["alt_text"]:
-            media["altText"] = attachment["alt_text"]
-    else:
-        media["title"] = attachment["title"]
-    return {"media": media}
+        return {"media": await _uploaded_image(client, headers, author_urn, attachment)}
+
+    document_urn = await _upload_media(client, headers, author_urn, attachment)
+    return {"media": {"id": document_urn, "title": attachment["title"]}}
 
 
 async def publish_post(
