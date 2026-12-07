@@ -165,11 +165,15 @@ The MCP endpoint is:
 | `create_post_draft` | Save a local post draft. |
 | `get_post_draft` | Retrieve a saved draft and its status. |
 | `get_pending_posts` | List drafts waiting for review. |
+| `list_post_drafts` | List all saved drafts, optionally filtered by status. |
 | `submit_post_for_approval` | Move a draft to pending review. |
 | `approve_post` | Approve the exact text after explicit user confirmation. |
 | `publish_approved_post` | Publish an approved draft through the official LinkedIn Posts API. |
+| `retry_failed_post` | Return a failed draft to approved so it can be published again. |
 
 **Publication safety:** never approve or publish a post unless the user has reviewed and explicitly approved the exact content and requested publication.
+
+A draft whose publish attempt fails, or is interrupted by a server stop, is marked `failed`. A failure can happen after LinkedIn accepted the post, so check LinkedIn before using `retry_failed_post`.
 
 ## LinkedIn API permissions and limitations
 

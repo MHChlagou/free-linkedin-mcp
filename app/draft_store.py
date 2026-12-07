@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from app.approval import DraftStatus, can_transition
 from app.config import get_settings
 
 
@@ -49,9 +50,9 @@ def create_draft(text: str) -> dict[str, Any]:
             """
             INSERT INTO post_drafts
                 (id, text, status, created_at, updated_at)
-            VALUES (?, ?, 'draft', ?, ?)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (draft_id, text, now, now),
+            (draft_id, text, DraftStatus.DRAFT, now, now),
         )
     return get_draft(draft_id)
 
@@ -67,22 +68,45 @@ def get_draft(draft_id: str) -> dict[str, Any]:
     return dict(row)
 
 
-def list_pending_drafts() -> list[dict[str, Any]]:
+def list_drafts(status: DraftStatus | None = None) -> list[dict[str, Any]]:
     with _connect() as connection:
-        rows = connection.execute(
-            "SELECT * FROM post_drafts WHERE status = 'pending_approval' ORDER BY created_at",
-        ).fetchall()
+        if status is None:
+            rows = connection.execute(
+                "SELECT * FROM post_drafts ORDER BY created_at",
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                "SELECT * FROM post_drafts WHERE status = ? ORDER BY created_at",
+                (status,),
+            ).fetchall()
     return [dict(row) for row in rows]
+
+
+def list_pending_drafts() -> list[dict[str, Any]]:
+    return list_drafts(DraftStatus.PENDING_APPROVAL)
+
+
+def fail_interrupted_publishes() -> int:
+    """Mark drafts left in publishing by a stopped process as failed. Returns the count."""
+    now = datetime.now(UTC).isoformat()
+    with _connect() as connection:
+        cursor = connection.execute(
+            "UPDATE post_drafts SET status = ?, updated_at = ? WHERE status = ?",
+            (DraftStatus.FAILED, now, DraftStatus.PUBLISHING),
+        )
+        return cursor.rowcount
 
 
 def transition(
     draft_id: str,
-    expected_status: str,
-    new_status: str,
+    expected_status: DraftStatus,
+    new_status: DraftStatus,
     *,
     approved_text: str | None = None,
     linkedin_post_id: str | None = None,
 ) -> dict[str, Any]:
+    if not can_transition(expected_status, new_status):
+        raise ValueError(f"Invalid draft transition from {expected_status} to {new_status}.")
     now = datetime.now(UTC).isoformat()
     with _connect() as connection:
         cursor = connection.execute(

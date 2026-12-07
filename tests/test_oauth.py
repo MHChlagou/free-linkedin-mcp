@@ -36,3 +36,17 @@ def test_oauth_callback_rejects_unknown_state() -> None:
         )
 
     assert response.status_code == 400
+
+
+def test_granted_scopes_come_from_the_token_response() -> None:
+    assert oauth._granted_scopes({"scope": "email,openid,profile"}) == [
+        "email",
+        "openid",
+        "profile",
+    ]
+    assert oauth._granted_scopes({"scope": "openid profile"}) == ["openid", "profile"]
+    assert oauth._granted_scopes({"scope": ""}) == []
+
+
+def test_granted_scopes_are_unknown_when_linkedin_omits_them() -> None:
+    assert oauth._granted_scopes({"access_token": "fake-token"}) is None

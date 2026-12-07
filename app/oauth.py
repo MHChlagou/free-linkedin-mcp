@@ -1,5 +1,6 @@
 import secrets
 import time
+from typing import Any
 from urllib.parse import urlencode
 
 import httpx
@@ -15,6 +16,13 @@ _pending_states: dict[str, float] = {}
 AUTHORIZATION_URL = "https://www.linkedin.com/oauth/v2/authorization"
 TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken"
 USERINFO_URL = "https://api.linkedin.com/v2/userinfo"
+
+
+def _granted_scopes(token_data: dict[str, Any]) -> list[str] | None:
+    scope = token_data.get("scope")
+    if not isinstance(scope, str):
+        return None
+    return scope.replace(",", " ").split()
 
 
 @router.get("/start")
@@ -130,7 +138,8 @@ async def linkedin_callback(
             "name": userinfo.get("name"),
             "email": userinfo.get("email"),
             "member_id": userinfo.get("sub"),
-            "granted_scopes": settings.scopes,
+            "requested_scopes": settings.scopes,
+            "granted_scopes": _granted_scopes(token_data),
             "message": (
                 "LinkedIn OAuth completed. Credentials were stored encrypted on this machine."
             ),

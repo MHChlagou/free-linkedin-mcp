@@ -1,8 +1,10 @@
 from typing import Any
 
+from app.approval import DraftStatus
 from app.draft_store import (
     create_draft,
     get_draft,
+    list_drafts,
     list_pending_drafts,
     transition,
 )
@@ -35,9 +37,15 @@ def get_pending_posts() -> list[dict[str, Any]]:
 
 
 @mcp.tool
+def list_post_drafts(status: DraftStatus | None = None) -> list[dict[str, Any]]:
+    """List saved drafts, oldest first. Pass a status to list only drafts in that state."""
+    return list_drafts(status)
+
+
+@mcp.tool
 def submit_post_for_approval(draft_id: str) -> dict[str, Any]:
     """Submit a draft for human review. This does not approve or publish it."""
-    return transition(draft_id, "draft", "pending_approval")
+    return transition(draft_id, DraftStatus.DRAFT, DraftStatus.PENDING_APPROVAL)
 
 
 @mcp.tool
@@ -48,8 +56,8 @@ def approve_post(draft_id: str, exact_text_reviewed: str) -> dict[str, Any]:
         raise ValueError("The approved text must exactly match the reviewed draft.")
     return transition(
         draft_id,
-        "pending_approval",
-        "approved",
+        DraftStatus.PENDING_APPROVAL,
+        DraftStatus.APPROVED,
         approved_text=exact_text_reviewed,
     )
 
@@ -60,15 +68,25 @@ async def publish_approved_post(draft_id: str) -> dict[str, Any]:
     draft = get_draft(draft_id)
     if draft["approved_text"] != draft["text"]:
         raise ValueError("The exact draft text has not been approved.")
-    transition(draft_id, "approved", "publishing")
+    transition(draft_id, DraftStatus.APPROVED, DraftStatus.PUBLISHING)
     try:
         result = await publish_text_post(draft["approved_text"])
     except Exception:
-        transition(draft_id, "publishing", "failed")
+        transition(draft_id, DraftStatus.PUBLISHING, DraftStatus.FAILED)
         raise
     return transition(
         draft_id,
-        "publishing",
-        "published",
+        DraftStatus.PUBLISHING,
+        DraftStatus.PUBLISHED,
         linkedin_post_id=result.get("linkedin_post_id"),
     )
+
+
+@mcp.tool
+def retry_failed_post(draft_id: str) -> dict[str, Any]:
+    """Return a failed draft to approved so it can be published again.
+
+    A publish can fail after LinkedIn accepted the post. Confirm with the user that the
+    post is not already on LinkedIn before calling this.
+    """
+    return transition(draft_id, DraftStatus.FAILED, DraftStatus.APPROVED)

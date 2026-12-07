@@ -21,7 +21,7 @@ pip install -e ".[dev]"
 ## 3. Configure local settings
 
 ~~~bash
-free-linkedin-mcp init
+freein-mcp init
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ~~~
 
@@ -53,7 +53,7 @@ python -m twine check dist/*
 ## 6. Start the server
 
 ~~~bash
-free-linkedin-mcp
+freein-mcp
 ~~~
 
 For source-level debugging, python -m app.main remains available. The installed console command supports --host, --port, --reload, --no-reload, and --version.
@@ -74,7 +74,7 @@ http://127.0.0.1:8000/mcp
 
 ## Package artifacts
 
-Build a wheel and source distribution with python -m build. The wheel includes the configuration template used by free-linkedin-mcp init. Validate the distributions with python -m twine check dist/*.
+Build a wheel and source distribution with python -m build. The wheel includes the configuration template used by freein-mcp init. Validate the distributions with python -m twine check dist/*.
 
 ## Implementation boundary
 
