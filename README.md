@@ -4,21 +4,23 @@
 
 A local-first Model Context Protocol (MCP) server for working with your own LinkedIn profile and preparing LinkedIn text posts through the official LinkedIn APIs.
 
-FreeIn MCP is built with Python, FastMCP, FastAPI and SQLite. Its initial development target is a single-user environment on WSL. It is not currently designed for public or multi-user deployment.
+FreeIn MCP is built with Python, FastMCP, FastAPI and SQLite. It is designed for a single-user local instance and is not currently intended for public or multi-user deployment.
 
 > **Important:** This is an independent, community project and is not affiliated with, endorsed by, or supported by LinkedIn. API access depends on LinkedIn's approval of your application and permissions.
 
 ## Project status
 
-The core implementation, installable FreeIn MCP Python package, automated GitHub Release workflow, and PyPI Trusted Publishing workflow are in place. The remaining work is configuring the PyPI trusted publisher, creating the first tagged release, live validation with a LinkedIn Developer application, and production hardening. See the [roadmap](ROADMAP.md).
+The core implementation, Python package, GitHub Release workflow, PyPI Trusted Publishing workflow, and Docker image publishing workflow are in place. First public package and container-image publication, live validation with a LinkedIn Developer application, and production hardening remain outstanding. See the [roadmap](ROADMAP.md).
 
 | Area | Status |
 | --- | --- |
 | MCP server and local WSL setup | Implemented |
 | Python wheel and source distribution packaging | Implemented |
 | CLI installation and local configuration initialization | Implemented |
+| Dockerfile and Docker Compose configuration | Implemented |
+| Automated GHCR image publishing | Workflow configured; first publish pending |
 | Automated tagged GitHub Releases with checksums | Implemented; first release pending |
-| PyPI publication through Trusted Publishing | Implemented; PyPI publisher setup and first release pending |
+| PyPI publication through Trusted Publishing | Implemented; publisher setup and first release pending |
 | LinkedIn OAuth 2.0 flow | Implemented; live credentials required |
 | Encrypted local token storage | Implemented |
 | OIDC profile lookup | Implemented |
@@ -36,18 +38,64 @@ The core implementation, installable FreeIn MCP Python package, automated GitHub
 - Explicit approval state before a post can be published.
 - Text-post publishing through LinkedIn's official Posts API.
 - CLI command to initialize a local configuration file and start the server.
+- Docker image and Compose setup for local deployment.
 - Automated hygiene checks, Ruff linting, pytest, and package build validation in GitHub Actions.
 
 ## Requirements
 
-- Python 3.12 or newer.
-- Git (for installation from source).
-- Ubuntu or another Linux distribution, including WSL.
+- Python 3.12 or newer and Git for source installation, or Docker Engine with the Docker Compose plugin.
+- Ubuntu or another Linux distribution, including WSL, for source installation.
 - A LinkedIn Developer application with the products and permissions required for the operations you intend to use.
+
+## Run with Docker Compose
+
+The Docker image is published to GitHub Container Registry (GHCR) by GitHub Actions when changes reach `main` and when a version tag (`v*`) is pushed.
+
+1. Clone the repository and create your local environment file:
+
+   ```bash
+   git clone https://github.com/MHChlagou/free-linkedin-mcp.git
+   cd free-linkedin-mcp
+   cp .env.example .env
+   ```
+
+2. Edit `.env` and set your LinkedIn Developer application credentials and API version:
+
+   - `LINKEDIN_CLIENT_ID`
+   - `LINKEDIN_CLIENT_SECRET`
+   - `LINKEDIN_API_VERSION`
+   - `APP_SECRET_KEY`
+
+   Generate a strong encryption key, for example:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   Keep this key stable: it is required to decrypt the OAuth tokens stored in the persistent volume.
+
+3. Register this exact redirect URI in the LinkedIn Developer Portal:
+
+   `http://localhost:8000/oauth/linkedin/callback`
+
+4. Pull and start the service:
+
+   ```bash
+   docker compose pull
+   docker compose up -d
+   ```
+
+5. Open `http://localhost:8000/oauth/linkedin/start` and authorize your LinkedIn account. The MCP endpoint is `http://localhost:8000/mcp/`.
+
+Check the service health with `curl http://127.0.0.1:8000/health` and view logs with `docker compose logs -f`.
+
+The Compose configuration binds the published port to `127.0.0.1` only and persists encrypted tokens and SQLite drafts in the `freein_data` named volume. Do not expose this service publicly. Each tester should run an isolated local instance and authorize their own LinkedIn account. A shared LinkedIn Developer application can be used only if it has the required products and permissions.
+
+The first GHCR package may need to be made public in the repository owner's GitHub Packages settings before users can pull it without authenticating. Until the first image is published, build locally with `docker compose up -d --build`.
 
 ## Install from source (WSL / Linux)
 
-Until the first public package release is published, install the project from its source repository:
+Until the first public Python package release is published, install the project from its source repository:
 
 ```bash
 git clone https://github.com/MHChlagou/free-linkedin-mcp.git
@@ -107,7 +155,7 @@ After successful authorization, the callback stores the token response encrypted
 
 The MCP endpoint is:
 
-`http://127.0.0.1:8000/mcp/`
+`http://localhost:8000/mcp/`
 
 ## Available MCP tools
 
@@ -150,10 +198,11 @@ See [DEVELOPMENT.md](docs/DEVELOPMENT.md), [RELEASING.md](docs/RELEASING.md), [C
 
 ## Security
 
-- Never commit `.env`, OAuth client secrets, access tokens, refresh tokens, private keys, or local database files.
+- Never commit `.env`, LinkedIn client secrets, access tokens, refresh tokens, private keys, or local database files.
 - OAuth tokens are encrypted at rest using a key derived from `APP_SECRET_KEY`. Keep that key private and back it up securely. Losing it makes the locally stored token file unreadable.
 - OAuth state is bound to an HTTP-only cookie and expires after ten minutes.
 - The local token store is intended for single-user development on loopback.
+- The Docker Compose configuration publishes the service only on the local loopback interface by default.
 - **Do not expose this server to a network or the public internet** until MCP client authentication, TLS, durable OAuth state storage, rate limiting, backups, monitoring, and a security review are complete.
 
 Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
