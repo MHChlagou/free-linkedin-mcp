@@ -11,14 +11,7 @@ from app import draft_store, main
 from app.approval import DraftStatus
 from app.main import app
 
-
-@pytest.fixture(autouse=True)
-def temporary_database(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        draft_store,
-        "get_settings",
-        lambda: SimpleNamespace(database_path=str(tmp_path / "drafts.sqlite3")),
-    )
+pytestmark = pytest.mark.usefixtures("draft_database")
 
 
 def test_health_endpoint_returns_ok() -> None:

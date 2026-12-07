@@ -25,7 +25,10 @@ The core implementation, Python package, GitHub Release workflow, PyPI Trusted P
 | Encrypted local token storage | Implemented |
 | OIDC profile lookup | Implemented |
 | Local post drafts and approval workflow | Implemented |
+| Draft editing, scheduling and failure tracking | Implemented |
 | LinkedIn text-post API integration | Implemented; permission and live test pending |
+| Link, image and document posts | Implemented; live test pending |
+| Post deletion, comments and reactions | Implemented; permission and live test pending |
 | Multi-user / public deployment | Not supported |
 
 ## Features
@@ -35,8 +38,14 @@ The core implementation, Python package, GitHub Release workflow, PyPI Trusted P
 - Encrypted local OAuth token storage.
 - MCP tools for reading the authorized profile.
 - Persistent local post drafts using SQLite.
-- Explicit approval state before a post can be published.
-- Text-post publishing through LinkedIn's official Posts API.
+- Explicit approval state before a post can be published. Editing a draft, its visibility or its attachment clears the approval.
+- Text-post publishing through LinkedIn's official Posts API, with the text escaped for LinkedIn's little text format.
+- Optional link, image or document attachment, and a choice between public and connections-only visibility.
+- Scheduled publishing of an approved draft while the server is running.
+- A stored failure reason on drafts that could not be published, and a retry path.
+- Deletion of a published post, comments and reactions through the official APIs.
+- A connection status tool that shows token expiry and granted scopes.
+- MCP resources for reading drafts and an MCP prompt for writing a post.
 - CLI command to initialize a local configuration file and start the server.
 - Docker image and Compose setup for local deployment.
 - Automated hygiene checks, Ruff linting, pytest, and package build validation in GitHub Actions.
@@ -162,18 +171,44 @@ The MCP endpoint is:
 | Tool | Purpose |
 | --- | --- |
 | `get_my_profile` | Read profile fields exposed by the granted OpenID Connect permissions. |
-| `create_post_draft` | Save a local post draft. |
+| `get_connection_status` | Show whether LinkedIn is connected, when the token expires and the granted scopes. |
+| `disconnect_linkedin` | Delete the credentials stored on this machine. |
+| `create_post_draft` | Save a local post draft with a visibility of `PUBLIC` or `CONNECTIONS`. |
+| `update_post_draft` | Change a draft's text or visibility. |
+| `attach_link_to_draft` | Attach a link with a title and description. |
+| `attach_image_to_draft` | Attach a JPG, PNG or GIF from the media directory. |
+| `attach_document_to_draft` | Attach a PDF, PPT, PPTX, DOC or DOCX from the media directory. |
+| `remove_draft_attachment` | Remove a draft's attachment. |
+| `discard_post_draft` | Permanently delete a draft that is not published. |
 | `get_post_draft` | Retrieve a saved draft and its status. |
 | `get_pending_posts` | List drafts waiting for review. |
 | `list_post_drafts` | List all saved drafts, optionally filtered by status. |
 | `submit_post_for_approval` | Move a draft to pending review. |
+| `reject_post` | Return a draft waiting for review to draft. |
 | `approve_post` | Approve the exact text after explicit user confirmation. |
 | `publish_approved_post` | Publish an approved draft through the official LinkedIn Posts API. |
+| `schedule_approved_post` | Publish an approved draft at a given time. |
+| `cancel_scheduled_post` | Cancel a scheduled publish and keep the approval. |
 | `retry_failed_post` | Return a failed draft to approved so it can be published again. |
+| `delete_published_post` | Delete from LinkedIn a post published from a draft. |
+| `comment_on_post` | Comment on a post by its URN. |
+| `react_to_post` | React to a post by its URN. |
 
-**Publication safety:** never approve or publish a post unless the user has reviewed and explicitly approved the exact content and requested publication.
+The server also exposes the drafts as MCP resources (`freein://drafts` and `freein://drafts/{draft_id}`) and a `write_linkedin_post` prompt that walks a client through drafting and review.
 
-A draft whose publish attempt fails, or is interrupted by a server stop, is marked `failed`. A failure can happen after LinkedIn accepted the post, so check LinkedIn before using `retry_failed_post`.
+**Publication safety:** never approve or publish a post unless the user has reviewed and explicitly approved the exact content and requested publication. The visibility and any attachment are published with the text, so show them during review. Comments and reactions are sent immediately and do not go through the draft workflow, so confirm the exact comment text with the user first.
+
+A draft goes through `draft`, `pending_approval`, `approved`, optionally `scheduled`, then `publishing` and `published`. Any edit returns it to `draft` and clears the approval. A draft whose publish attempt fails, or is interrupted by a server stop, is marked `failed` with a `failure_reason`. A failure can happen after LinkedIn accepted the post, so check LinkedIn before using `retry_failed_post`.
+
+### Attachments
+
+Image and document attachments are read only from the directory set by `MEDIA_DIR` (default `data/media`). Copy the file there first and pass its name. With Docker Compose the directory is inside the `freein_data` volume, for example `docker compose cp photo.png freein-mcp:/app/data/media/`. The file is hashed when it is attached, and publishing is refused if it changed afterwards.
+
+LinkedIn does not read link previews through the API, so a link post shows the title and description you provide and no thumbnail.
+
+### Scheduling
+
+`schedule_approved_post` takes an ISO 8601 time with a UTC offset, such as `2027-01-15T09:30:00+01:00`. The server checks for due drafts every 30 seconds and must be running at that time with a valid token. A draft that is more than 15 minutes overdue is marked `failed` instead of being published late.
 
 ## LinkedIn API permissions and limitations
 
@@ -181,7 +216,11 @@ LinkedIn API access depends on the products and permissions approved for your ap
 
 The initial profile integration uses OpenID Connect scopes: `openid`, `profile`, and optionally `email`. These scopes do not provide unrestricted access to edit profile sections such as the headline, About, experience, or skills. Profile editing is therefore not implemented.
 
-The `w_member_social` permission is required for member post creation. LinkedIn must grant this permission to your application. The Posts API also requires a currently supported API version configured through `LINKEDIN_API_VERSION`.
+The `w_member_social` permission is required for member post creation, media upload and post deletion. LinkedIn must grant this permission to your application. The Posts API also requires a currently supported API version configured through `LINKEDIN_API_VERSION`.
+
+LinkedIn's current documentation lists `w_member_social_feed` for comments and reactions. It is not in the default `LINKEDIN_SCOPES`, because requesting a scope your application does not have makes authorization fail. Add it to `LINKEDIN_SCOPES` and reconnect if your application has been granted it.
+
+Reading your feed or post analytics is not implemented: the `r_member_social` permission is restricted by LinkedIn.
 
 This project does not scrape LinkedIn pages, automate browser sessions, or bypass LinkedIn API restrictions.
 
@@ -217,7 +256,11 @@ Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 - LinkedIn profile editing is not implemented because the available API permissions do not grant those capabilities.
 - Post publishing requires LinkedIn approval for `w_member_social` and a valid `LINKEDIN_API_VERSION`.
 - Draft storage uses local SQLite and is intended for one local development instance.
-- Live OAuth and real publication have not been validated without the user's LinkedIn application credentials.
+- Live OAuth and real publication have not been validated without the user's LinkedIn application credentials. This includes link, image and document posts, the `CONNECTIONS` visibility, post deletion, comments and reactions, which follow LinkedIn's documentation but have not been run against the live API.
+- Post text is limited to 3,000 characters, the limit of LinkedIn's own editor. The API documentation does not state a limit.
+- Post text is treated as plain text. Mentions are not supported; hashtags written as `#topic` are kept.
+- Scheduled posts are published only while the server is running.
+- `disconnect_linkedin` removes the local credentials but does not revoke the token at LinkedIn.
 - PyPI publication requires the one-time Trusted Publisher configuration described in [RELEASING.md](docs/RELEASING.md). Until the first successful PyPI release, install from source or download and install a wheel from a GitHub Release.
 
 ## Documentation

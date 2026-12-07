@@ -1,17 +1,20 @@
 # ruff: noqa: I001
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 
+import app.resources as _resources  # noqa: F401
 import app.tools as _tools  # noqa: F401
 from app.cli import _installed_version
 from app.config import get_settings
 from app.draft_store import fail_interrupted_publishes
 from app.mcp import mcp
 from app.oauth import router as oauth_router
+from app.publishing import run_scheduler
 
 
 logger = logging.getLogger(__name__)
@@ -29,9 +32,15 @@ async def lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
         logger.warning(
             "Marked interrupted publishes as failed", extra={"draft_count": interrupted_count}
         )
-    # FastMCP's lifespan initializes the Streamable HTTP session manager.
-    async with mcp_app.lifespan(fastapi_app):
-        yield
+    scheduler = asyncio.create_task(run_scheduler())
+    try:
+        # FastMCP's lifespan initializes the Streamable HTTP session manager.
+        async with mcp_app.lifespan(fastapi_app):
+            yield
+    finally:
+        scheduler.cancel()
+        with suppress(asyncio.CancelledError):
+            await scheduler
 
 
 app = FastAPI(

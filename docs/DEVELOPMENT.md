@@ -78,6 +78,8 @@ Build a wheel and source distribution with python -m build. The wheel includes t
 
 ## Implementation boundary
 
-Profile lookup uses the official LinkedIn OpenID Connect userinfo endpoint. Post publishing uses the official Posts API and requires the approved w_member_social permission plus a supported LINKEDIN_API_VERSION.
+Profile lookup uses the official LinkedIn OpenID Connect userinfo endpoint. Post publishing, media upload and post deletion use the official Posts, Images and Documents APIs and require the approved w_member_social permission plus a supported LINKEDIN_API_VERSION. Comments and reactions use the Comments and Reactions APIs, for which LinkedIn lists the w_member_social_feed permission.
+
+Tests never call LinkedIn. The client tests replace the HTTP transport with httpx.MockTransport, and the draft and media fixtures in tests/conftest.py point the store and the media directory at a temporary path.
 
 Profile editing is not included because the basic OpenID Connect scopes do not grant permission to edit headline, About, experience, or skills. OAuth token refresh is not implemented yet. Reauthorize when the access token expires.

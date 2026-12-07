@@ -41,3 +41,17 @@ def test_token_store_rejects_short_encryption_key(
 
     with pytest.raises(token_store.TokenStoreError):
         token_store.save_tokens({"access_token": "secret"})
+
+
+def test_granted_scopes_come_from_the_token_response() -> None:
+    assert token_store.granted_scopes({"scope": "email,openid,profile"}) == [
+        "email",
+        "openid",
+        "profile",
+    ]
+    assert token_store.granted_scopes({"scope": "openid profile"}) == ["openid", "profile"]
+    assert token_store.granted_scopes({"scope": ""}) == []
+
+
+def test_granted_scopes_are_unknown_when_linkedin_omits_them() -> None:
+    assert token_store.granted_scopes({"access_token": "fake-token"}) is None
