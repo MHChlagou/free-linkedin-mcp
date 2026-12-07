@@ -1,0 +1,36 @@
+services:
+  freein-mcp:
+    image: ghcr.io/mhchlagou/free-linkedin-mcp:latest
+    container_name: freein-mcp
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+      TOKEN_STORE_PATH: /app/data/linkedin_tokens.enc
+      DATABASE_PATH: /app/data/linkedin_mcp.db
+    ports:
+      # Keep the service accessible only from this machine.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - freein_data:/app/data
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  freein_data:
